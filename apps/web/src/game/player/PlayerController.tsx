@@ -118,12 +118,24 @@ export function PlayerController({ playerPositionRef }: PlayerControllerProps) {
             const store = useGameStore.getState();
             const shop = useShopStore.getState();
             if (!store.hasStarted || shop.inspectedProduct || shop.isCartOpen) break;
-            if (shop.hoveredProduct) {
-              void shop.grabAndAddToCart(
+
+            if (shop.heldProduct) {
+              // Step 2: Put held product from hand into Cart / Basket
+              void shop.putHeldProductInCart();
+            } else if (shop.hoveredProduct) {
+              // Step 1: Pick product off the shelf into hand
+              shop.pickProductToHand(
                 shop.hoveredProduct.product,
-                1,
                 shop.hoveredProduct.slotKey,
               );
+            }
+          }
+          break;
+        case 'KeyQ':
+          if (!event.repeat) {
+            const shop = useShopStore.getState();
+            if (shop.heldProduct) {
+              shop.putBackHeldProduct();
             }
           }
           break;

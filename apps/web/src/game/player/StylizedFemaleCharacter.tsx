@@ -39,8 +39,10 @@ export function StylizedFemaleCharacter({
   const rightShinRef = useRef<THREE.Group>(null);
 
   const phaseRef = useRef(0);
+  const heldProduct = useShopStore((s) => s.heldProduct);
   const grabbedProduct = useShopStore((s) => s.grabbedProduct);
   const cartVisualItems = useShopStore((s) => s.cartVisualItems);
+  const handProduct = heldProduct?.product ?? grabbedProduct?.product ?? null;
 
   useFrame((_, delta) => {
     if (!visible) return;
@@ -89,7 +91,8 @@ export function StylizedFemaleCharacter({
 
     const pushingCart = carryMode === 'cart';
     const holdingBasket = carryMode === 'basket';
-    const grabActive = Boolean(useShopStore.getState().grabbedProduct);
+    const shopState = useShopStore.getState();
+    const grabActive = Boolean(shopState.heldProduct || shopState.grabbedProduct);
 
     if (leftArmRef.current && rightArmRef.current) {
       if (grabActive) {
@@ -329,11 +332,11 @@ export function StylizedFemaleCharacter({
               <sphereGeometry args={[0.045, 10, 10]} />
               <meshStandardMaterial color={skinColor} roughness={0.62} />
             </mesh>
-            {grabbedProduct ? (
+            {handProduct ? (
               <mesh position={[0, -0.3, -0.05]} castShadow>
                 <boxGeometry args={[0.15, 0.17, 0.13]} />
                 <meshStandardMaterial
-                  color={grabbedProduct.product.boxColor}
+                  color={handProduct.boxColor}
                   emissive="#10b981"
                   emissiveIntensity={0.25}
                 />

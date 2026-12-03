@@ -35,8 +35,10 @@ export function CharacterAvatar({
   const fpGrabHandRef = useRef<THREE.Group>(null);
   const bobPhaseRef = useRef(0);
 
+  const heldProduct = useShopStore((s) => s.heldProduct);
   const grabbedProduct = useShopStore((s) => s.grabbedProduct);
   const cartVisualItems = useShopStore((s) => s.cartVisualItems);
+  const activeHandProduct = heldProduct?.product ?? grabbedProduct?.product ?? null;
 
   const sleeveColor = gender === 'male' ? '#0f766e' : '#be185d';
   const skinColor = gender === 'male' ? '#f1c29b' : '#f5cba7';
@@ -58,18 +60,27 @@ export function CharacterAvatar({
       fpBasketRigRef.current.position.x = 0.36 + swayX;
     }
 
-    // Smooth First-Person hand grab arc: reach out -> grab box -> pull into cart/basket
-    const grab = useShopStore.getState().grabbedProduct;
-    if (fpGrabHandRef.current && grab) {
-      const progress = Math.min(1, (Date.now() - grab.startedAt) / 900);
-      // Out-and-in smooth arc
-      const arc = Math.sin(progress * Math.PI);
-      fpGrabHandRef.current.position.set(
-        -0.18 + progress * 0.18,
-        1.26 - progress * 0.24 + arc * 0.08,
-        -0.82 + progress * 0.34,
-      );
-      fpGrabHandRef.current.rotation.x = -0.25 + progress * 0.45;
+    // Smooth First-Person hand: steady hold in hand when heldProduct is active,
+    // or smooth drop-into-cart arc when grabbedProduct is animating
+    const shopState = useShopStore.getState();
+    if (fpGrabHandRef.current) {
+      if (shopState.grabbedProduct) {
+        const progress = Math.min(1, (Date.now() - shopState.grabbedProduct.startedAt) / 850);
+        const arc = Math.sin(progress * Math.PI);
+        fpGrabHandRef.current.position.set(
+          -0.22 + progress * 0.22,
+          1.26 - progress * 0.34 + arc * 0.1,
+          -0.66 - progress * 0.14,
+        );
+        fpGrabHandRef.current.rotation.x = -0.15 + progress * 0.55;
+      } else if (shopState.heldProduct) {
+        fpGrabHandRef.current.position.set(
+          -0.24 + swayX,
+          1.26 + bobY * 1.3,
+          -0.62,
+        );
+        fpGrabHandRef.current.rotation.x = -0.08;
+      }
     }
   });
 
@@ -99,7 +110,7 @@ export function CharacterAvatar({
           {/* First-Person Forearms & Hands gripping the Cart Handle */}
           {!visible ? (
             <group>
-              {!grabbedProduct ? (
+              {!activeHandProduct ? (
                 <group position={[-0.2, 0.96, -0.37]}>
                   <mesh castShadow>
                     <boxGeometry args={[0.085, 0.062, 0.095]} />
@@ -154,18 +165,23 @@ export function CharacterAvatar({
         </group>
       ) : null}
 
-      {/* First-Person Grabbing Hand Holding the Picked Product Box */}
-      {!visible && grabbedProduct ? (
-        <group ref={fpGrabHandRef} position={[-0.18, 1.26, -0.78]}>
-          {/* Grabbed Product Box */}
+      {/* First-Person Left Hand Holding the Picked Product (steady hold or drop-into-cart arc) */}
+      {!visible && activeHandProduct ? (
+        <group ref={fpGrabHandRef} position={[-0.24, 1.26, -0.62]}>
+          {/* Product Package */}
           <mesh position={[0.04, 0.02, -0.08]} castShadow>
             <boxGeometry args={[0.16, 0.18, 0.14]} />
             <meshStandardMaterial
-              color={grabbedProduct.product.boxColor}
+              color={activeHandProduct.boxColor}
               emissive="#10b981"
-              emissiveIntensity={0.25}
-              roughness={0.35}
+              emissiveIntensity={0.2}
+              roughness={0.3}
             />
+          </mesh>
+          {/* Crisp label strip on held product */}
+          <mesh position={[0.04, 0.02, -0.08]}>
+            <boxGeometry args={[0.164, 0.075, 0.12]} />
+            <meshStandardMaterial color="#f8fafc" roughness={0.4} />
           </mesh>
           {/* Left Hand gripping side of product */}
           <mesh position={[-0.06, -0.01, -0.04]} castShadow>
