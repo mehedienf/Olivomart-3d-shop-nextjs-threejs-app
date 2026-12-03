@@ -27,19 +27,25 @@ function createTiledFloorTexture(): THREE.CanvasTexture | null {
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
 
-  ctx.fillStyle = '#eceff4';
+  ctx.fillStyle = '#f3f5f8';
   ctx.fillRect(0, 0, 256, 256);
 
-  ctx.fillStyle = '#e5e9f0';
+  ctx.fillStyle = '#ebeff4';
   ctx.fillRect(0, 0, 128, 128);
   ctx.fillRect(128, 128, 128, 128);
 
-  ctx.strokeStyle = '#d8dee9';
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 3;
   ctx.strokeRect(0, 0, 128, 128);
   ctx.strokeRect(128, 128, 128, 128);
   ctx.strokeRect(128, 0, 128, 128);
   ctx.strokeRect(0, 128, 128, 128);
+
+  // Subtle tile specular micro-border
+  ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(3, 3, 122, 122);
+  ctx.strokeRect(131, 131, 122, 122);
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.wrapS = THREE.RepeatWrapping;
@@ -53,8 +59,8 @@ export function StoreStructure({ playerPositionRef }: StoreStructureProps) {
   const graphicsQuality = useGameStore((s) => s.graphicsQuality);
   const preset = GRAPHICS_PRESETS[graphicsQuality];
 
-  const leftDoorRef = useRef<THREE.Mesh>(null);
-  const rightDoorRef = useRef<THREE.Mesh>(null);
+  const leftDoorRef = useRef<THREE.Group>(null);
+  const rightDoorRef = useRef<THREE.Group>(null);
   const lightPanelsRef = useRef<THREE.InstancedMesh>(null);
 
   const floorTexture = useMemo(() => createTiledFloorTexture(), []);
@@ -133,29 +139,47 @@ export function StoreStructure({ playerPositionRef }: StoreStructureProps) {
       {/* Main Indoor Floor + Extended Ground Collider covering Sidewalk & Road */}
       <RigidBody type="fixed" colliders={false} friction={1}>
         <CuboidCollider args={[48, 0.25, 38]} position={[0, -0.25, 12]} />
-        {/* Store interior tiled floor */}
+        {/* Store interior polished porcelain tiled floor */}
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
           <planeGeometry args={[width, depth]} />
           <meshStandardMaterial
             map={floorTexture ?? undefined}
-            color={floorTexture ? '#ffffff' : '#e5e9f0'}
-            roughness={0.65}
-            metalness={0.05}
+            color={floorTexture ? '#ffffff' : '#eef2f6'}
+            roughness={0.24}
+            metalness={0.08}
           />
         </mesh>
 
-        {/* Entrance welcome mat */}
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, halfDepth - 0.8]} receiveShadow>
-          <planeGeometry args={[6.2, 2.4]} />
+        {/* Entrance recessed rubber welcome mat with aluminum trim */}
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, halfDepth - 1.1]} receiveShadow>
+          <planeGeometry args={[6.4, 2.5]} />
+          <meshStandardMaterial color="#94a3b8" metalness={0.6} roughness={0.35} />
+        </mesh>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.008, halfDepth - 1.1]} receiveShadow>
+          <planeGeometry args={[6.1, 2.2]} />
           <meshStandardMaterial color="#1e293b" roughness={0.95} />
         </mesh>
       </RigidBody>
 
-      {/* Ceiling & Structural Beams */}
+      {/* Ceiling, Structural Steel Rafters & Industrial HVAC Ducts */}
       <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, wallHeight, 0]}>
         <planeGeometry args={[width, depth]} />
-        <meshStandardMaterial color="#f1f5f9" roughness={0.9} />
+        <meshStandardMaterial color="#e2e8f0" roughness={0.85} />
       </mesh>
+      {/* Cross-Store Structural Steel Rafters */}
+      {[-18, -10, -2, 6, 14, 20].map((rz) => (
+        <mesh key={rz} position={[0, wallHeight - 0.18, rz]}>
+          <boxGeometry args={[width - 0.6, 0.28, 0.22]} />
+          <meshStandardMaterial color="#334155" metalness={0.45} roughness={0.5} />
+        </mesh>
+      ))}
+      {/* Brushed Aluminum HVAC Air Ducts running lengthwise */}
+      {[-11, 0, 11].map((dx) => (
+        <mesh key={dx} position={[dx, wallHeight - 0.42, 0]}>
+          <boxGeometry args={[0.75, 0.32, depth - 2]} />
+          <meshStandardMaterial color="#cbd5e1" metalness={0.65} roughness={0.32} />
+        </mesh>
+      ))}
 
       {/* Instanced Ceiling LED Light Panels */}
       <instancedMesh
@@ -179,32 +203,44 @@ export function StoreStructure({ playerPositionRef }: StoreStructureProps) {
           <boxGeometry args={[width, wallHeight, 0.6]} />
           <meshStandardMaterial color="#f8fafc" roughness={0.85} />
         </mesh>
-        {/* Back wall accent stripe */}
+        {/* Back wall accent stripe & protective baseboard */}
         <mesh position={[0, wallHeight - 0.8, -halfDepth + 0.32]}>
           <boxGeometry args={[width - 0.4, 0.35, 0.05]} />
           <meshStandardMaterial color="#0ea5e9" roughness={0.4} />
+        </mesh>
+        <mesh position={[0, 0.12, -halfDepth + 0.33]}>
+          <boxGeometry args={[width - 0.4, 0.24, 0.06]} />
+          <meshStandardMaterial color="#334155" roughness={0.5} metalness={0.2} />
         </mesh>
 
         {/* Left wall (X = -22) */}
         <CuboidCollider args={[0.3, wallHeight / 2, depth / 2]} position={[-halfWidth, wallHeight / 2, 0]} />
         <mesh position={[-halfWidth, wallHeight / 2, 0]} receiveShadow>
           <boxGeometry args={[0.6, wallHeight, depth]} />
-          <meshStandardMaterial color="#f1f5f9" roughness={0.85} />
+          <meshStandardMaterial color="#f1f5f9" roughness={0.82} />
         </mesh>
         <mesh position={[-halfWidth + 0.32, wallHeight - 0.8, 0]}>
           <boxGeometry args={[0.05, 0.35, depth - 0.4]} />
           <meshStandardMaterial color="#22c55e" roughness={0.4} />
+        </mesh>
+        <mesh position={[-halfWidth + 0.33, 0.12, 0]}>
+          <boxGeometry args={[0.06, 0.24, depth - 0.4]} />
+          <meshStandardMaterial color="#334155" roughness={0.5} metalness={0.2} />
         </mesh>
 
         {/* Right wall (X = +22) */}
         <CuboidCollider args={[0.3, wallHeight / 2, depth / 2]} position={[halfWidth, wallHeight / 2, 0]} />
         <mesh position={[halfWidth, wallHeight / 2, 0]} receiveShadow>
           <boxGeometry args={[0.6, wallHeight, depth]} />
-          <meshStandardMaterial color="#f1f5f9" roughness={0.85} />
+          <meshStandardMaterial color="#f1f5f9" roughness={0.82} />
         </mesh>
         <mesh position={[halfWidth - 0.32, wallHeight - 0.8, 0]}>
           <boxGeometry args={[0.05, 0.35, depth - 0.4]} />
           <meshStandardMaterial color="#14b8a6" roughness={0.4} />
+        </mesh>
+        <mesh position={[halfWidth - 0.33, 0.12, 0]}>
+          <boxGeometry args={[0.06, 0.24, depth - 0.4]} />
+          <meshStandardMaterial color="#334155" roughness={0.5} metalness={0.2} />
         </mesh>
 
         {/* Front Storefront Wall Left Segment (X: -22 to -3.2) */}
@@ -238,16 +274,55 @@ export function StoreStructure({ playerPositionRef }: StoreStructureProps) {
         </mesh>
       </RigidBody>
 
-      {/* Automatic Sliding Glass Entrance Doors */}
+      {/* Automatic Framed Sliding Glass Entrance Doors */}
       <group position={[0, 1.7, halfDepth]}>
-        <mesh ref={leftDoorRef} position={[-1.6, 0, 0]}>
-          <boxGeometry args={[3.15, 3.35, 0.08]} />
-          <meshStandardMaterial color="#7dd3fc" transparent opacity={0.45} roughness={0.1} metalness={0.3} />
-        </mesh>
-        <mesh ref={rightDoorRef} position={[1.6, 0, 0]}>
-          <boxGeometry args={[3.15, 3.35, 0.08]} />
-          <meshStandardMaterial color="#7dd3fc" transparent opacity={0.45} roughness={0.1} metalness={0.3} />
-        </mesh>
+        <group ref={leftDoorRef} position={[-1.6, 0, 0]}>
+          <mesh>
+            <boxGeometry args={[3.12, 3.32, 0.06]} />
+            <meshStandardMaterial color="#bae6fd" transparent opacity={0.34} roughness={0.08} metalness={0.25} />
+          </mesh>
+          {/* Aluminum Door Frame */}
+          <mesh position={[0, 1.64, 0]}>
+            <boxGeometry args={[3.16, 0.08, 0.1]} />
+            <meshStandardMaterial color="#1e293b" metalness={0.6} roughness={0.3} />
+          </mesh>
+          <mesh position={[0, -1.62, 0]}>
+            <boxGeometry args={[3.16, 0.12, 0.1]} />
+            <meshStandardMaterial color="#1e293b" metalness={0.6} roughness={0.3} />
+          </mesh>
+          <mesh position={[1.54, 0, 0]}>
+            <boxGeometry args={[0.08, 3.36, 0.1]} />
+            <meshStandardMaterial color="#1e293b" metalness={0.6} roughness={0.3} />
+          </mesh>
+          {/* Frosted safety stripe */}
+          <mesh position={[0, -0.2, 0]}>
+            <boxGeometry args={[3.04, 0.24, 0.07]} />
+            <meshStandardMaterial color="#ffffff" transparent opacity={0.45} roughness={0.4} />
+          </mesh>
+        </group>
+
+        <group ref={rightDoorRef} position={[1.6, 0, 0]}>
+          <mesh>
+            <boxGeometry args={[3.12, 3.32, 0.06]} />
+            <meshStandardMaterial color="#bae6fd" transparent opacity={0.34} roughness={0.08} metalness={0.25} />
+          </mesh>
+          <mesh position={[0, 1.64, 0]}>
+            <boxGeometry args={[3.16, 0.08, 0.1]} />
+            <meshStandardMaterial color="#1e293b" metalness={0.6} roughness={0.3} />
+          </mesh>
+          <mesh position={[0, -1.62, 0]}>
+            <boxGeometry args={[3.16, 0.12, 0.1]} />
+            <meshStandardMaterial color="#1e293b" metalness={0.6} roughness={0.3} />
+          </mesh>
+          <mesh position={[-1.54, 0, 0]}>
+            <boxGeometry args={[0.08, 3.36, 0.1]} />
+            <meshStandardMaterial color="#1e293b" metalness={0.6} roughness={0.3} />
+          </mesh>
+          <mesh position={[0, -0.2, 0]}>
+            <boxGeometry args={[3.04, 0.24, 0.07]} />
+            <meshStandardMaterial color="#ffffff" transparent opacity={0.45} roughness={0.4} />
+          </mesh>
+        </group>
       </group>
 
       {/* Exit Indicator Sign inside Right Front near Checkout */}

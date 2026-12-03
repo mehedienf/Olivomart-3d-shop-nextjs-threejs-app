@@ -112,20 +112,24 @@ export function PromoAndCheckout({ playerPositionRef }: PromoAndCheckoutProps) {
       {PROMO_DISPLAYS.map((promo) => (
         <RigidBody key={promo.id} type="fixed" colliders={false} position={promo.position}>
           <CylinderCollider args={[0.7, promo.radius]} position={[0, 0.7, 0]} />
-          {/* Tier 1 Base */}
+          {/* Tier 1 Base (warm wood + slate plinth) */}
           <mesh position={[0, 0.35, 0]} castShadow receiveShadow>
-            <cylinderGeometry args={[promo.radius, promo.radius + 0.12, 0.7, 16]} />
-            <meshStandardMaterial color="#1e293b" roughness={0.5} />
+            <cylinderGeometry args={[promo.radius, promo.radius + 0.12, 0.7, 24]} />
+            <meshStandardMaterial color="#1e293b" roughness={0.4} metalness={0.15} />
+          </mesh>
+          <mesh position={[0, 0.35, 0]}>
+            <cylinderGeometry args={[promo.radius + 0.03, promo.radius + 0.07, 0.44, 24]} />
+            <meshStandardMaterial color="#92400e" roughness={0.65} />
           </mesh>
           {/* Tier 1 Accent Ring */}
           <mesh position={[0, 0.71, 0]}>
-            <cylinderGeometry args={[promo.radius + 0.02, promo.radius + 0.02, 0.06, 16]} />
-            <meshStandardMaterial color={promo.accentColor} emissive={promo.accentColor} emissiveIntensity={0.35} />
+            <cylinderGeometry args={[promo.radius + 0.03, promo.radius + 0.03, 0.06, 24]} />
+            <meshStandardMaterial color={promo.accentColor} emissive={promo.accentColor} emissiveIntensity={0.45} />
           </mesh>
           {/* Tier 2 Upper Pedestal */}
           <mesh position={[0, 0.95, 0]} castShadow receiveShadow>
-            <cylinderGeometry args={[promo.radius * 0.58, promo.radius * 0.65, 0.5, 16]} />
-            <meshStandardMaterial color="#f8fafc" roughness={0.4} />
+            <cylinderGeometry args={[promo.radius * 0.58, promo.radius * 0.65, 0.5, 24]} />
+            <meshStandardMaterial color="#f8fafc" roughness={0.28} metalness={0.08} />
           </mesh>
           {/* Promo Display Boxes */}
           {[0, 1, 2, 3, 4, 5].map((i) => {
@@ -270,27 +274,58 @@ export function PromoAndCheckout({ playerPositionRef }: PromoAndCheckoutProps) {
             <CuboidCollider args={[0.75, 0.55, 2.2]} position={[0, 0.55, 0]} />
             {/* Main Counter Body */}
             <mesh position={[0, 0.46, 0]} castShadow receiveShadow>
-              <boxGeometry args={[1.3, 0.92, 4.2]} />
-              <meshStandardMaterial color="#1e293b" roughness={0.5} />
+              <boxGeometry args={[1.34, 0.92, 4.25]} />
+              <meshStandardMaterial color="#1e293b" roughness={0.42} metalness={0.15} />
             </mesh>
-            {/* Conveyor Belt */}
-            <mesh position={[0, 0.94, -0.3]} receiveShadow>
-              <boxGeometry args={[0.75, 0.05, 2.8]} />
+            {/* Brushed Stainless Top Deck & Bagging Area */}
+            <mesh position={[0, 0.93, 1.35]} receiveShadow>
+              <boxGeometry args={[1.28, 0.03, 1.45]} />
+              <meshStandardMaterial color="#cbd5e1" metalness={0.75} roughness={0.25} />
+            </mesh>
+            {/* Conveyor Belt with Chrome End Rollers */}
+            <mesh position={[0, 0.94, -0.65]} receiveShadow>
+              <boxGeometry args={[0.76, 0.045, 2.4]} />
               <meshStandardMaterial color="#0f172a" roughness={0.85} />
             </mesh>
+            <mesh position={[0, 0.94, -1.86]} rotation={[0, 0, Math.PI / 2]}>
+              <cylinderGeometry args={[0.028, 0.028, 0.78, 10]} />
+              <meshStandardMaterial color="#e2e8f0" metalness={0.8} roughness={0.2} />
+            </mesh>
+            {/* Embedded Barcode Scanner Plate with Subtle Red Laser Glow */}
+            <mesh position={[0, 0.945, 0.68]}>
+              <boxGeometry args={[0.38, 0.02, 0.34]} />
+              <meshStandardMaterial color="#020617" roughness={0.1} metalness={0.5} />
+            </mesh>
+            <mesh position={[0, 0.958, 0.68]}>
+              <boxGeometry args={[0.24, 0.006, 0.02]} />
+              <meshStandardMaterial color="#ef4444" emissive="#ef4444" emissiveIntensity={1.6} />
+            </mesh>
+            {/* Tap-to-Pay Card Terminal Stand */}
+            <mesh position={[-0.44, 1.04, 0.72]} rotation={[0.35, 0.3, 0]} castShadow>
+              <boxGeometry args={[0.14, 0.18, 0.06]} />
+              <meshStandardMaterial color="#0f172a" roughness={0.4} />
+            </mesh>
+            <mesh position={[-0.42, 1.07, 0.7]} rotation={[0.35, 0.3, 0]}>
+              <planeGeometry args={[0.1, 0.08]} />
+              <meshStandardMaterial color="#10b981" emissive="#10b981" emissiveIntensity={0.65} />
+            </mesh>
             {/* Accent Trim */}
-            <mesh position={[-0.66, 0.84, 0]}>
-              <boxGeometry args={[0.04, 0.1, 4.22]} />
+            <mesh position={[-0.68, 0.84, 0]}>
+              <boxGeometry args={[0.04, 0.1, 4.26]} />
               <meshStandardMaterial color="#14b8a6" emissive="#14b8a6" emissiveIntensity={0.35} />
             </mesh>
-            {/* POS Monitor */}
-            <mesh position={[0.2, 1.25, 0.9]} rotation={[0, -0.4, 0]} castShadow>
-              <boxGeometry args={[0.42, 0.3, 0.06]} />
-              <meshStandardMaterial color="#020617" />
+            {/* POS Touchscreen Monitor & Stand */}
+            <mesh position={[0.28, 1.05, 0.95]}>
+              <cylinderGeometry args={[0.025, 0.035, 0.24, 8]} />
+              <meshStandardMaterial color="#475569" metalness={0.6} />
             </mesh>
-            <mesh position={[0.2, 1.25, 0.86]} rotation={[0, -0.4, 0]}>
+            <mesh position={[0.28, 1.24, 0.92]} rotation={[-0.18, -0.4, 0]} castShadow>
+              <boxGeometry args={[0.42, 0.3, 0.05]} />
+              <meshStandardMaterial color="#020617" roughness={0.3} />
+            </mesh>
+            <mesh position={[0.28, 1.24, 0.89]} rotation={[-0.18, -0.4, 0]}>
               <planeGeometry args={[0.36, 0.24]} />
-              <meshStandardMaterial color="#38bdf8" emissive="#38bdf8" emissiveIntensity={0.6} />
+              <meshStandardMaterial color="#38bdf8" emissive="#38bdf8" emissiveIntensity={0.75} />
             </mesh>
             {/* Lane Number Pole & Light */}
             <mesh position={[-0.45, 1.75, -1.8]}>
@@ -310,26 +345,64 @@ export function PromoAndCheckout({ playerPositionRef }: PromoAndCheckoutProps) {
             </Text>
           </RigidBody>
 
-          {/* Stylized Cashier NPC behind Lane 1 */}
+          {/* Polished OlivoMart Cashier NPC behind Lane 1 */}
           {lane.hasCashier ? (
-            <group position={[1.15, 0, 0.6]} rotation={[0, -Math.PI / 2, 0]}>
-              {/* Torso */}
-              <mesh position={[0, 1.05, 0]} castShadow>
-                <capsuleGeometry args={[0.22, 0.45, 8, 12]} />
-                <meshStandardMaterial color="#0d9488" roughness={0.6} />
+            <group position={[1.15, 0, 0.65]} rotation={[0, -Math.PI / 2, 0]}>
+              {/* Legs */}
+              <mesh position={[-0.1, 0.42, 0]} castShadow>
+                <capsuleGeometry args={[0.075, 0.56, 8, 10]} />
+                <meshStandardMaterial color="#1e293b" roughness={0.7} />
               </mesh>
-              {/* Head */}
-              <mesh position={[0, 1.62, 0]} castShadow>
-                <sphereGeometry args={[0.19, 14, 14]} />
-                <meshStandardMaterial color="#fed7aa" roughness={0.6} />
+              <mesh position={[0.1, 0.42, 0]} castShadow>
+                <capsuleGeometry args={[0.075, 0.56, 8, 10]} />
+                <meshStandardMaterial color="#1e293b" roughness={0.7} />
               </mesh>
-              {/* Visor / Cap */}
-              <mesh position={[0, 1.76, 0.04]}>
-                <cylinderGeometry args={[0.2, 0.2, 0.1, 14]} />
-                <meshStandardMaterial color="#115e59" />
+              {/* White Uniform Shirt + OlivoMart Emerald Apron */}
+              <mesh position={[0, 1.1, 0]} castShadow>
+                <boxGeometry args={[0.4, 0.52, 0.22]} />
+                <meshStandardMaterial color="#f8fafc" roughness={0.6} />
+              </mesh>
+              <mesh position={[0, 1.0, -0.115]} castShadow>
+                <boxGeometry args={[0.36, 0.58, 0.025]} />
+                <meshStandardMaterial color="#047857" roughness={0.55} />
+              </mesh>
+              {/* Nametag Badge */}
+              <mesh position={[0.09, 1.22, -0.132]}>
+                <boxGeometry args={[0.09, 0.04, 0.01]} />
+                <meshStandardMaterial color="#f8fafc" />
+              </mesh>
+              {/* Arms */}
+              <mesh position={[-0.25, 1.06, -0.08]} rotation={[0.45, 0, 0]} castShadow>
+                <capsuleGeometry args={[0.055, 0.34, 8, 10]} />
+                <meshStandardMaterial color="#f8fafc" roughness={0.6} />
+              </mesh>
+              <mesh position={[0.25, 1.06, -0.08]} rotation={[0.45, 0, 0]} castShadow>
+                <capsuleGeometry args={[0.055, 0.34, 8, 10]} />
+                <meshStandardMaterial color="#f8fafc" roughness={0.6} />
+              </mesh>
+              {/* Head, Eyes & OlivoMart Cap */}
+              <mesh position={[0, 1.56, 0]} castShadow>
+                <sphereGeometry args={[0.165, 16, 16]} />
+                <meshStandardMaterial color="#f5cba7" roughness={0.6} />
+              </mesh>
+              <mesh position={[-0.05, 1.57, -0.15]}>
+                <sphereGeometry args={[0.018, 8, 8]} />
+                <meshStandardMaterial color="#0f172a" />
+              </mesh>
+              <mesh position={[0.05, 1.57, -0.15]}>
+                <sphereGeometry args={[0.018, 8, 8]} />
+                <meshStandardMaterial color="#0f172a" />
+              </mesh>
+              <mesh position={[0, 1.67, 0.01]} castShadow>
+                <sphereGeometry args={[0.172, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.52]} />
+                <meshStandardMaterial color="#065f46" roughness={0.5} />
+              </mesh>
+              <mesh position={[0, 1.65, -0.15]} rotation={[0.15, 0, 0]}>
+                <boxGeometry args={[0.2, 0.025, 0.14]} />
+                <meshStandardMaterial color="#065f46" roughness={0.5} />
               </mesh>
               {/* Floating Cashier Label */}
-              <Text position={[0, 2.15, 0]} fontSize={0.22} color="#14b8a6" anchorX="center" anchorY="middle" fontWeight={700}>
+              <Text position={[0, 2.08, 0]} fontSize={0.2} color="#10b981" anchorX="center" anchorY="middle" fontWeight={700}>
                 CASHIER
               </Text>
             </group>

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Canvas } from '@react-three/fiber';
+import * as THREE from 'three';
 import { detectWebGLSupport, type WebGLSupportResult } from '@/lib/webgl';
 import { useGameStore } from '@/stores/useGameStore';
 import { GRAPHICS_PRESETS } from './config/graphicsPresets';
@@ -26,6 +27,8 @@ export function SupermarketCanvas() {
         gl={{
           antialias: preset.antialias,
           powerPreference: 'high-performance',
+          toneMapping: THREE.ACESFilmicToneMapping,
+          toneMappingExposure: 1.06,
         }}
       >
         <SupermarketScene />
