@@ -11,48 +11,13 @@ import {
 } from '../config/supermarketLayout';
 import { GRAPHICS_PRESETS } from '../config/graphicsPresets';
 import { useGameStore } from '@/stores/useGameStore';
+import {
+  getMarbleTileTextures,
+  getWallPlasterTextures,
+} from '../materials/pbrTextures';
 
 interface StoreStructureProps {
   playerPositionRef: React.MutableRefObject<THREE.Vector3>;
-}
-
-/**
- * Generates a subtle procedural tiled floor texture on an offscreen canvas.
- */
-function createTiledFloorTexture(): THREE.CanvasTexture | null {
-  if (typeof document === 'undefined') return null;
-  const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 256;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return null;
-
-  ctx.fillStyle = '#f3f5f8';
-  ctx.fillRect(0, 0, 256, 256);
-
-  ctx.fillStyle = '#ebeff4';
-  ctx.fillRect(0, 0, 128, 128);
-  ctx.fillRect(128, 128, 128, 128);
-
-  ctx.strokeStyle = '#cbd5e1';
-  ctx.lineWidth = 3;
-  ctx.strokeRect(0, 0, 128, 128);
-  ctx.strokeRect(128, 128, 128, 128);
-  ctx.strokeRect(128, 0, 128, 128);
-  ctx.strokeRect(0, 128, 128, 128);
-
-  // Subtle tile specular micro-border
-  ctx.strokeStyle = 'rgba(255,255,255,0.65)';
-  ctx.lineWidth = 1;
-  ctx.strokeRect(3, 3, 122, 122);
-  ctx.strokeRect(131, 131, 122, 122);
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.wrapS = THREE.RepeatWrapping;
-  texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(22, 24);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
 }
 
 export function StoreStructure({ playerPositionRef }: StoreStructureProps) {
@@ -63,7 +28,8 @@ export function StoreStructure({ playerPositionRef }: StoreStructureProps) {
   const rightDoorRef = useRef<THREE.Group>(null);
   const lightPanelsRef = useRef<THREE.InstancedMesh>(null);
 
-  const floorTexture = useMemo(() => createTiledFloorTexture(), []);
+  const floorPbr = useMemo(() => getMarbleTileTextures(20, 22), []);
+  const wallPbr = useMemo(() => getWallPlasterTextures(8, 2), []);
 
   const lightPositions = useMemo(() => {
     const positions: [number, number, number][] = [];
@@ -117,35 +83,42 @@ export function StoreStructure({ playerPositionRef }: StoreStructureProps) {
 
   return (
     <group>
-      {/* Lighting */}
-      <ambientLight intensity={0.65} color="#f8fafc" />
-      <hemisphereLight args={['#ffffff', '#cbd5e1', 0.55]} />
+      {/* Lighting: Realistic Sun + Soft Hemisphere + Warm Retail Interior Fill */}
+      <ambientLight intensity={0.35} color="#f8fafc" />
+      <hemisphereLight args={['#fffbeb', '#94a3b8', 0.65]} />
       <directionalLight
-        position={[14, 24, 18]}
-        intensity={1.1}
-        color="#fffbeb"
+        position={[24, 34, 28]}
+        intensity={1.55}
+        color="#fff7ed"
         castShadow={preset.shadows}
         shadow-mapSize-width={preset.shadowMapSize}
         shadow-mapSize-height={preset.shadowMapSize}
-        shadow-camera-near={1}
-        shadow-camera-far={75}
-        shadow-camera-left={-28}
-        shadow-camera-right={28}
-        shadow-camera-top={28}
-        shadow-camera-bottom={-28}
-        shadow-bias={-0.0005}
+        shadow-camera-near={2}
+        shadow-camera-far={95}
+        shadow-camera-left={-34}
+        shadow-camera-right={34}
+        shadow-camera-top={34}
+        shadow-camera-bottom={-34}
+        shadow-bias={-0.0004}
+        shadow-normalBias={0.03}
       />
+      {/* Warm indoor overhead retail accents */}
+      <pointLight position={[0, 5.8, 10]} intensity={16} distance={28} decay={2} color="#fffbeb" />
+      <pointLight position={[-10, 5.8, -6]} intensity={14} distance={26} decay={2} color="#f8fafc" />
+      <pointLight position={[10, 5.8, -6]} intensity={14} distance={26} decay={2} color="#f8fafc" />
 
       {/* Main Indoor Floor + Extended Ground Collider covering Sidewalk & Road */}
       <RigidBody type="fixed" colliders={false} friction={1}>
         <CuboidCollider args={[48, 0.25, 38]} position={[0, -0.25, 12]} />
-        {/* Store interior polished porcelain tiled floor */}
+        {/* Store interior polished porcelain/marble tiled floor with PBR roughness & bump */}
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
           <planeGeometry args={[width, depth]} />
           <meshStandardMaterial
-            map={floorTexture ?? undefined}
-            color={floorTexture ? '#ffffff' : '#eef2f6'}
-            roughness={0.24}
+            map={floorPbr?.map}
+            bumpMap={floorPbr?.bumpMap}
+            bumpScale={0.015}
+            roughnessMap={floorPbr?.roughnessMap}
+            roughness={1}
             metalness={0.08}
           />
         </mesh>
@@ -201,7 +174,12 @@ export function StoreStructure({ playerPositionRef }: StoreStructureProps) {
         <CuboidCollider args={[width / 2, wallHeight / 2, 0.3]} position={[0, wallHeight / 2, -halfDepth]} />
         <mesh position={[0, wallHeight / 2, -halfDepth]} receiveShadow>
           <boxGeometry args={[width, wallHeight, 0.6]} />
-          <meshStandardMaterial color="#f8fafc" roughness={0.85} />
+          <meshStandardMaterial
+            map={wallPbr?.map}
+            bumpMap={wallPbr?.bumpMap}
+            bumpScale={0.01}
+            roughness={0.86}
+          />
         </mesh>
         {/* Back wall accent stripe & protective baseboard */}
         <mesh position={[0, wallHeight - 0.8, -halfDepth + 0.32]}>
@@ -217,7 +195,12 @@ export function StoreStructure({ playerPositionRef }: StoreStructureProps) {
         <CuboidCollider args={[0.3, wallHeight / 2, depth / 2]} position={[-halfWidth, wallHeight / 2, 0]} />
         <mesh position={[-halfWidth, wallHeight / 2, 0]} receiveShadow>
           <boxGeometry args={[0.6, wallHeight, depth]} />
-          <meshStandardMaterial color="#f1f5f9" roughness={0.82} />
+          <meshStandardMaterial
+            map={wallPbr?.map}
+            bumpMap={wallPbr?.bumpMap}
+            bumpScale={0.01}
+            roughness={0.86}
+          />
         </mesh>
         <mesh position={[-halfWidth + 0.32, wallHeight - 0.8, 0]}>
           <boxGeometry args={[0.05, 0.35, depth - 0.4]} />
@@ -232,7 +215,12 @@ export function StoreStructure({ playerPositionRef }: StoreStructureProps) {
         <CuboidCollider args={[0.3, wallHeight / 2, depth / 2]} position={[halfWidth, wallHeight / 2, 0]} />
         <mesh position={[halfWidth, wallHeight / 2, 0]} receiveShadow>
           <boxGeometry args={[0.6, wallHeight, depth]} />
-          <meshStandardMaterial color="#f1f5f9" roughness={0.82} />
+          <meshStandardMaterial
+            map={wallPbr?.map}
+            bumpMap={wallPbr?.bumpMap}
+            bumpScale={0.01}
+            roughness={0.86}
+          />
         </mesh>
         <mesh position={[halfWidth - 0.32, wallHeight - 0.8, 0]}>
           <boxGeometry args={[0.05, 0.35, depth - 0.4]} />

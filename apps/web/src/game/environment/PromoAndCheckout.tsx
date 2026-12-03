@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { RigidBody, CuboidCollider, CylinderCollider } from '@react-three/rapier';
 import { Text } from '@react-three/drei';
@@ -12,6 +12,7 @@ import {
 import { useGameStore } from '@/stores/useGameStore';
 import { ShoppingBasketMesh } from './ShoppingBasketMesh';
 import { ShoppingCartMesh } from './ShoppingCartMesh';
+import { getWoodTextures } from '../materials/pbrTextures';
 
 const CART_BASKET_BAY_POS: [number, number, number] = [-7.2, 0, 22.0];
 const CART_LOCAL_X: readonly number[] = [-1.65, -0.55, 0.55];
@@ -32,6 +33,7 @@ export function PromoAndCheckout({ playerPositionRef }: PromoAndCheckoutProps) {
   const carryMode = useGameStore((s) => s.carryMode);
   const takenCartIndex = useGameStore((s) => s.takenCartIndex);
   const hasStarted = useGameStore((s) => s.hasStarted);
+  const woodPbr = useMemo(() => getWoodTextures(3, 1), []);
 
   useFrame((state) => {
     const playerPos = playerPositionRef.current;
@@ -119,7 +121,12 @@ export function PromoAndCheckout({ playerPositionRef }: PromoAndCheckoutProps) {
           </mesh>
           <mesh position={[0, 0.35, 0]}>
             <cylinderGeometry args={[promo.radius + 0.03, promo.radius + 0.07, 0.44, 24]} />
-            <meshStandardMaterial color="#92400e" roughness={0.65} />
+            <meshStandardMaterial
+              map={woodPbr?.map}
+              bumpMap={woodPbr?.bumpMap}
+              bumpScale={0.025}
+              roughness={0.58}
+            />
           </mesh>
           {/* Tier 1 Accent Ring */}
           <mesh position={[0, 0.71, 0]}>

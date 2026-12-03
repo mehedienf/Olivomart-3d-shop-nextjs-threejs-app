@@ -1,8 +1,15 @@
 'use client';
 
+import { useMemo } from 'react';
 import { RigidBody, CuboidCollider } from '@react-three/rapier';
 import { Text } from '@react-three/drei';
 import { STORE_DIMENSIONS } from '../config/supermarketLayout';
+import {
+  getAsphaltTextures,
+  getGrassTextures,
+  getSidewalkTextures,
+  getWoodTextures,
+} from '../materials/pbrTextures';
 
 const { halfDepth } = STORE_DIMENSIONS;
 
@@ -74,13 +81,23 @@ function StreetLamp({ position, faceZ = 1 }: { position: [number, number, number
  * greenery, and modern architectural facade in front of OlivoMart.
  */
 export function StoreExterior() {
+  const asphaltPbr = useMemo(() => getAsphaltTextures(18, 2.2), []);
+  const sidewalkPbr = useMemo(() => getSidewalkTextures(22, 2), []);
+  const woodPbr = useMemo(() => getWoodTextures(2, 2), []);
+  const grassPbr = useMemo(() => getGrassTextures(12, 12), []);
+
   return (
     <group>
       {/* === SIDEWALK, ROAD, CROSSWALK & OPPOSITE WALKWAY === */}
       {/* Storefront Plaza Sidewalk (Z: 24 to 30.5) */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.005, 27.25]} receiveShadow>
         <planeGeometry args={[92, 6.5]} />
-        <meshStandardMaterial color="#dbe2ea" roughness={0.82} />
+        <meshStandardMaterial
+          map={sidewalkPbr?.map}
+          bumpMap={sidewalkPbr?.bumpMap}
+          bumpScale={0.025}
+          roughness={0.85}
+        />
       </mesh>
 
       {/* Welcome Carpet Walkway from Crosswalk to Entrance Doors */}
@@ -106,7 +123,12 @@ export function StoreExterior() {
       {/* Main Asphalt Road (Z: 30.6 to 40.6) */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 35.6]} receiveShadow>
         <planeGeometry args={[92, 10.0]} />
-        <meshStandardMaterial color="#1e293b" roughness={0.92} />
+        <meshStandardMaterial
+          map={asphaltPbr?.map}
+          bumpMap={asphaltPbr?.bumpMap}
+          bumpScale={0.04}
+          roughness={0.9}
+        />
       </mesh>
 
       {/* Road Edge Lines */}
@@ -142,21 +164,41 @@ export function StoreExterior() {
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.005, 42.6]} receiveShadow>
         <planeGeometry args={[92, 3.8]} />
-        <meshStandardMaterial color="#cbd5e1" roughness={0.85} />
+        <meshStandardMaterial
+          map={sidewalkPbr?.map}
+          bumpMap={sidewalkPbr?.bumpMap}
+          bumpScale={0.025}
+          roughness={0.85}
+        />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 47.5]} receiveShadow>
         <planeGeometry args={[96, 6.2]} />
-        <meshStandardMaterial color="#4ade80" roughness={0.95} />
+        <meshStandardMaterial
+          map={grassPbr?.map}
+          bumpMap={grassPbr?.bumpMap}
+          bumpScale={0.04}
+          roughness={0.95}
+        />
       </mesh>
 
       {/* Side Grass Verges beyond Storefront */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-34, -0.02, 0]} receiveShadow>
         <planeGeometry args={[24, 52]} />
-        <meshStandardMaterial color="#4ade80" roughness={0.95} />
+        <meshStandardMaterial
+          map={grassPbr?.map}
+          bumpMap={grassPbr?.bumpMap}
+          bumpScale={0.04}
+          roughness={0.95}
+        />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[34, -0.02, 0]} receiveShadow>
         <planeGeometry args={[24, 52]} />
-        <meshStandardMaterial color="#4ade80" roughness={0.95} />
+        <meshStandardMaterial
+          map={grassPbr?.map}
+          bumpMap={grassPbr?.bumpMap}
+          bumpScale={0.04}
+          roughness={0.95}
+        />
       </mesh>
 
       {/* === ARCHITECTURAL STOREFRONT FACADE ENHANCEMENTS === */}
@@ -176,11 +218,16 @@ export function StoreExterior() {
         <group key={cx} position={[cx, 0, halfDepth + 0.45]}>
           <mesh position={[0, 2.4, 0]} castShadow receiveShadow>
             <boxGeometry args={[0.75, 4.8, 0.75]} />
-            <meshStandardMaterial color="#92400e" roughness={0.7} />
+            <meshStandardMaterial
+              map={woodPbr?.map}
+              bumpMap={woodPbr?.bumpMap}
+              bumpScale={0.03}
+              roughness={0.62}
+            />
           </mesh>
           <mesh position={[0, 0.35, 0]}>
             <boxGeometry args={[0.85, 0.7, 0.85]} />
-            <meshStandardMaterial color="#1e293b" roughness={0.6} />
+            <meshStandardMaterial color="#1e293b" roughness={0.5} metalness={0.25} />
           </mesh>
         </group>
       ))}
@@ -189,12 +236,17 @@ export function StoreExterior() {
       <group position={[0, 4.65, halfDepth + 1.55]}>
         <mesh castShadow>
           <boxGeometry args={[15.5, 1.35, 2.9]} />
-          <meshStandardMaterial color="#0f172a" roughness={0.42} />
+          <meshStandardMaterial color="#0f172a" roughness={0.38} metalness={0.2} />
         </mesh>
         {/* Warm wooden soffit underside */}
         <mesh position={[0, -0.68, 0]}>
           <boxGeometry args={[15.1, 0.08, 2.7]} />
-          <meshStandardMaterial color="#b45309" roughness={0.75} />
+          <meshStandardMaterial
+            map={woodPbr?.map}
+            bumpMap={woodPbr?.bumpMap}
+            bumpScale={0.025}
+            roughness={0.65}
+          />
         </mesh>
         {/* Emerald LED Edge Trim */}
         <mesh position={[0, -0.71, 1.46]}>
