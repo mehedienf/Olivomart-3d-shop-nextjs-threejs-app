@@ -209,9 +209,9 @@ export const PROMO_DISPLAYS: readonly PromoDisplayPlacement[] = [
 ];
 
 export const CHECKOUT_LANES: readonly CheckoutLanePlacement[] = [
-  { id: 'checkout-1', laneNumber: 1, position: [12.5, 0, 16.5], hasCashier: true },
-  { id: 'checkout-2', laneNumber: 2, position: [16.5, 0, 16.5], hasCashier: false },
-  { id: 'checkout-3', laneNumber: 3, position: [20.0, 0, 16.5], hasCashier: false },
+  { id: 'checkout-1', laneNumber: 1, position: [7.8, 0, 19.4], hasCashier: true },
+  { id: 'checkout-2', laneNumber: 2, position: [11.8, 0, 19.4], hasCashier: false },
+  { id: 'checkout-3', laneNumber: 3, position: [15.8, 0, 19.4], hasCashier: false },
 ];
 
 export interface OverheadSignConfig {
@@ -230,5 +230,5 @@ export const OVERHEAD_SIGNS: readonly OverheadSignConfig[] = [
   { id: 'sign-personal', label: 'PERSONAL CARE', sublabel: 'Aisle 7', position: [-14.2, 4.9, -14.0], color: '#ec4899' },
   { id: 'sign-stationery', label: 'STATIONERY', sublabel: 'Aisle 8', position: [0, 4.9, -14.0], color: '#8b5cf6' },
   { id: 'sign-kitchen', label: 'KITCHENWARE', sublabel: 'Aisle 9', position: [14.2, 4.9, -14.0], color: '#ef4444' },
-  { id: 'sign-checkout', label: 'CASHIER & CHECKOUT', sublabel: 'Lanes 1–3', position: [16.0, 4.9, 13.5], color: '#14b8a6' },
+  { id: 'sign-checkout', label: 'CASHIER & CHECKOUT', sublabel: 'Lanes 1–3', position: [11.8, 4.9, 16.2], color: '#14b8a6' },
 ];

@@ -13,9 +13,9 @@ import { useGameStore } from '@/stores/useGameStore';
 import { ShoppingBasketMesh } from './ShoppingBasketMesh';
 import { ShoppingCartMesh } from './ShoppingCartMesh';
 
-const CART_BASKET_BAY_POS: [number, number, number] = [-15.5, 0, 19.2];
-const CART_ZONE_WORLD: [number, number] = [-16.2, 20.6];
-const BASKET_ZONE_WORLD: [number, number] = [-13.75, 20.6];
+const CART_BASKET_BAY_POS: [number, number, number] = [-7.2, 0, 22.0];
+const CART_ZONE_WORLD: [number, number] = [-7.8, 20.4];
+const BASKET_ZONE_WORLD: [number, number] = [-5.45, 20.4];
 const BAY_INTERACTION_RADIUS = 3.2;
 
 interface PromoAndCheckoutProps {
@@ -166,16 +166,16 @@ export function PromoAndCheckout({ playerPositionRef }: PromoAndCheckoutProps) {
             <boxGeometry args={[5.0, 0.08, 2.8]} />
             <meshStandardMaterial color="#cbd5e1" roughness={0.7} />
           </mesh>
-          {/* Parked Stylized Wheeled Shopping Carts */}
+          {/* Parked Stylized Wheeled Shopping Carts (handles facing inward toward lobby) */}
           {parkedCartOffsets.map((cx) => (
-            <group key={cx} position={[cx, 0, 0]}>
+            <group key={cx} position={[cx, 0, 0]} rotation={[0, Math.PI, 0]}>
               <ShoppingCartMesh />
             </group>
           ))}
         </RigidBody>
 
         {/* Interactive Stack of Shopping Baskets on Right Side of the Bay */}
-        <group position={[1.75, 0.08, 0.1]}>
+        <group position={[1.75, 0.08, -0.1]}>
           {Array.from({ length: basketStackCount }).map((_, idx) => (
             <group key={idx} position={[0, idx * 0.11, 0]}>
               <ShoppingBasketMesh handlesUp={false} scale={1.08} />
@@ -183,11 +183,11 @@ export function PromoAndCheckout({ playerPositionRef }: PromoAndCheckoutProps) {
           ))}
         </group>
 
-        {/* Subtle Proximity Pickup Ring for Carts (Left/Center) */}
+        {/* Subtle Proximity Pickup Ring for Carts (facing inward lobby walkway) */}
         <mesh
           ref={cartRingRef}
           rotation={[-Math.PI / 2, 0, 0]}
-          position={[-0.6, 0.015, 1.55]}
+          position={[-0.6, 0.015, -1.6]}
         >
           <ringGeometry args={[0.72, 0.85, 32]} />
           <meshStandardMaterial
@@ -199,11 +199,11 @@ export function PromoAndCheckout({ playerPositionRef }: PromoAndCheckoutProps) {
           />
         </mesh>
 
-        {/* Subtle Proximity Pickup Ring for Baskets (Right) */}
+        {/* Subtle Proximity Pickup Ring for Baskets (facing inward lobby walkway) */}
         <mesh
           ref={basketRingRef}
           rotation={[-Math.PI / 2, 0, 0]}
-          position={[1.75, 0.015, 1.55]}
+          position={[1.75, 0.015, -1.6]}
         >
           <ringGeometry args={[0.68, 0.8, 32]} />
           <meshStandardMaterial
@@ -215,7 +215,25 @@ export function PromoAndCheckout({ playerPositionRef }: PromoAndCheckoutProps) {
           />
         </mesh>
 
-        <Text position={[0, 1.75, 0]} fontSize={0.26} color="#0f172a" anchorX="center" anchorY="middle" fontWeight={700}>
+        <Text
+          position={[0, 1.75, 0]}
+          rotation={[0, Math.PI, 0]}
+          fontSize={0.26}
+          color="#0f172a"
+          anchorX="center"
+          anchorY="middle"
+          fontWeight={700}
+        >
+          CARTS & BASKETS
+        </Text>
+        <Text
+          position={[0, 1.75, 0.02]}
+          fontSize={0.26}
+          color="#0f172a"
+          anchorX="center"
+          anchorY="middle"
+          fontWeight={700}
+        >
           CARTS & BASKETS
         </Text>
       </group>

@@ -49,7 +49,7 @@ export const SUPERMARKET_ZONES: readonly SupermarketZoneMeta[] = [
     name: 'Main Entrance & Lobby',
     aisleLabel: 'Entrance',
     accentColor: '#10b981',
-    bounds: { minX: -12, maxX: 12, minZ: 14, maxZ: 24 },
+    bounds: { minX: -12, maxX: 5, minZ: 14, maxZ: 24 },
   },
   {
     id: 'promotional',
@@ -112,7 +112,7 @@ export const SUPERMARKET_ZONES: readonly SupermarketZoneMeta[] = [
     name: 'Cashier & Checkout',
     aisleLabel: 'Checkout',
     accentColor: '#14b8a6',
-    bounds: { minX: 10, maxX: 22, minZ: 12, maxZ: 22 },
+    bounds: { minX: 5, maxX: 19, minZ: 15, maxZ: 23.5 },
   },
 ] as const;
 

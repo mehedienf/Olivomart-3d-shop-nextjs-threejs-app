@@ -6,6 +6,7 @@ import {
   Keyboard,
   Layers,
   Monitor,
+  MousePointerClick,
   RotateCcw,
   ShoppingBasket,
   ShoppingCart,
@@ -112,12 +113,40 @@ export function GameHud() {
         </div>
       </div>
 
-      {/* Center Crosshair (First Person), Interaction Prompt & Look Hint */}
-      <div className="flex flex-col items-center justify-center gap-3">
-        {cameraMode === 'first_person' ? (
+      {/* Sleek Top-Center Camera Look Instruction (never blocks character or crosshair) */}
+      {!isPointerLocked ? (
+        <div className="pointer-events-none fixed left-1/2 top-20 z-20 -translate-x-1/2 sm:top-6">
+          <div className="flex items-center gap-3 rounded-2xl border border-emerald-400/35 bg-slate-950/85 px-4 py-2 text-xs text-slate-100 shadow-2xl shadow-emerald-950/50 backdrop-blur-md">
+            <span className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-400">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-xl bg-emerald-400/25" />
+              <MousePointerClick className="relative h-4 w-4" />
+            </span>
+            <div className="flex flex-col leading-tight">
+              <span className="font-semibold text-white">
+                Click anywhere to look around
+              </span>
+              <span className="mt-0.5 text-[11px] text-slate-400">
+                Move mouse to turn • Press{' '}
+                <kbd className="rounded border border-white/15 bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-slate-200">
+                  Esc
+                </kbd>{' '}
+                to show cursor
+              </span>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Center First-Person Crosshair */}
+      {cameraMode === 'first_person' ? (
+        <div className="pointer-events-none fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
           <div className="h-2.5 w-2.5 rounded-full border-2 border-white/90 bg-emerald-400/60 shadow-[0_0_8px_rgba(16,185,129,0.8)]" />
-        ) : null}
-        {activePrompt ? (
+        </div>
+      ) : null}
+
+      {/* Floating Action Prompt (cleanly positioned above bottom bar) */}
+      {activePrompt ? (
+        <div className="pointer-events-none fixed bottom-28 left-1/2 z-20 -translate-x-1/2">
           <button
             type="button"
             onClick={() => {
@@ -126,22 +155,15 @@ export function GameHud() {
               else if (activePrompt.id === 'return_carrier') setCarryMode('none');
             }}
             data-testid="interaction-prompt"
-            className="pointer-events-auto flex items-center gap-2.5 rounded-2xl border border-emerald-400/50 bg-slate-950/90 px-5 py-2.5 text-sm font-semibold text-white shadow-2xl shadow-emerald-500/20 backdrop-blur-md transition hover:bg-slate-900"
+            className="pointer-events-auto flex items-center gap-2.5 rounded-2xl border border-emerald-400/50 bg-slate-950/90 px-5 py-2.5 text-sm font-semibold text-white shadow-2xl shadow-emerald-500/20 backdrop-blur-md transition hover:scale-[1.02] hover:bg-slate-900"
           >
             <kbd className="flex h-6 min-w-6 items-center justify-center rounded-md bg-emerald-500 px-1.5 font-mono text-xs font-bold text-slate-950">
               {activePrompt.keyHint}
             </kbd>
             <span>{activePrompt.label}</span>
           </button>
-        ) : null}
-        {!isPointerLocked ? (
-          <div className="rounded-full border border-white/15 bg-slate-950/70 px-4 py-1.5 text-xs font-medium text-slate-200 backdrop-blur-md">
-            Click anywhere in the supermarket to lock mouse look (or drag mouse) • Press{' '}
-            <kbd className="rounded bg-white/15 px-1.5 py-0.5 font-mono text-[11px]">Esc</kbd> to
-            release
-          </div>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
 
       {/* Bottom Bar: Controls Legend & Avatar Status */}
       <div className="flex flex-wrap items-end justify-between gap-3">

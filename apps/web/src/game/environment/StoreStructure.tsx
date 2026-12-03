@@ -278,8 +278,8 @@ export function StoreStructure({ playerPositionRef }: StoreStructureProps) {
         </mesh>
       </group>
 
-      {/* Exit Indicator Sign inside Right Front */}
-      <group position={[18.2, 3.7, halfDepth - 0.45]}>
+      {/* Exit Indicator Sign inside Right Front near Checkout */}
+      <group position={[14.2, 3.7, halfDepth - 0.45]}>
         <mesh>
           <boxGeometry args={[2.6, 0.75, 0.15]} />
           <meshStandardMaterial color="#065f46" />
