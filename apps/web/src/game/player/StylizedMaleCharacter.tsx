@@ -4,6 +4,7 @@ import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { ShoppingBasketMesh } from '../environment/ShoppingBasketMesh';
+import { ProductPackageMesh } from '../environment/ProductPackageMesh';
 import type { CarryMode } from '@/stores/useGameStore';
 import { useShopStore } from '@/stores/useShopStore';
 
@@ -283,14 +284,13 @@ export function StylizedMaleCharacter({
               <meshStandardMaterial color={skinColor} roughness={0.65} />
             </mesh>
             {handProduct ? (
-              <mesh position={[0, -0.32, -0.05]} castShadow>
-                <boxGeometry args={[0.16, 0.18, 0.14]} />
-                <meshStandardMaterial
-                  color={handProduct.boxColor}
-                  emissive="#10b981"
-                  emissiveIntensity={0.25}
+              <group position={[0, -0.32, -0.05]}>
+                <ProductPackageMesh
+                  boxColor={handProduct.boxColor}
+                  zoneId={handProduct.zoneId}
+                  scale={0.65}
                 />
-              </mesh>
+              </group>
             ) : null}
           </group>
         </group>

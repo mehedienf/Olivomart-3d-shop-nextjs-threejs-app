@@ -28,6 +28,7 @@ export interface CartVisualItem {
   productId: string;
   name: string;
   boxColor: string;
+  zoneId?: ZoneId;
 }
 
 export interface ShopState {
@@ -63,16 +64,22 @@ export interface ShopState {
   clearFeedback: () => void;
 }
 
-function buildVisualItemsFromCart(cart: CartSummaryDto | null): CartVisualItem[] {
+function buildVisualItemsFromCart(
+  cart: CartSummaryDto | null,
+  allProducts: readonly ProductDto[],
+): CartVisualItem[] {
   if (!cart) return [];
+  const zoneById = new Map(allProducts.map((p) => [p.id, p.zoneId]));
   const visuals: CartVisualItem[] = [];
   for (const item of cart.items) {
     const count = Math.min(4, Math.max(1, item.quantity));
+    const zoneId = zoneById.get(item.productId);
     for (let i = 0; i < count; i++) {
       visuals.push({
         productId: item.productId,
         name: item.name,
         boxColor: item.boxColor,
+        zoneId,
       });
     }
   }
@@ -152,7 +159,7 @@ export const useShopStore = create<ShopState>((set, get) => ({
         productsByZone: groupProductsByZone(products),
         allProducts: products,
         cart,
-        cartVisualItems: buildVisualItemsFromCart(cart),
+        cartVisualItems: buildVisualItemsFromCart(cart, products),
       });
     } catch (err) {
       // Keep fallback catalog active so 3D picking works even if API server isn't started yet
@@ -276,7 +283,7 @@ export const useShopStore = create<ShopState>((set, get) => ({
 
       set({
         cart: updatedCart,
-        cartVisualItems: buildVisualItemsFromCart(updatedCart),
+        cartVisualItems: buildVisualItemsFromCart(updatedCart, get().allProducts),
         isAddingToCart: false,
         inspectedProduct: null,
         heldProduct: null,
@@ -317,7 +324,7 @@ export const useShopStore = create<ShopState>((set, get) => ({
         const updatedCart = await shopApi.updateCartItem(productId, quantity);
         set({
           cart: updatedCart,
-          cartVisualItems: buildVisualItemsFromCart(updatedCart),
+          cartVisualItems: buildVisualItemsFromCart(updatedCart, get().allProducts),
         });
       } else {
         const nextItems = (get().cart?.items ?? [])
@@ -334,7 +341,7 @@ export const useShopStore = create<ShopState>((set, get) => ({
         const updatedCart = computeLocalCart(nextItems);
         set({
           cart: updatedCart,
-          cartVisualItems: buildVisualItemsFromCart(updatedCart),
+          cartVisualItems: buildVisualItemsFromCart(updatedCart, get().allProducts),
         });
       }
     } catch (err) {
@@ -351,7 +358,7 @@ export const useShopStore = create<ShopState>((set, get) => ({
         const updatedCart = await shopApi.removeCartItem(productId);
         set({
           cart: updatedCart,
-          cartVisualItems: buildVisualItemsFromCart(updatedCart),
+          cartVisualItems: buildVisualItemsFromCart(updatedCart, get().allProducts),
         });
       } else {
         const nextItems = (get().cart?.items ?? []).filter(
@@ -360,7 +367,7 @@ export const useShopStore = create<ShopState>((set, get) => ({
         const updatedCart = computeLocalCart(nextItems);
         set({
           cart: updatedCart,
-          cartVisualItems: buildVisualItemsFromCart(updatedCart),
+          cartVisualItems: buildVisualItemsFromCart(updatedCart, get().allProducts),
         });
       }
     } catch (err) {

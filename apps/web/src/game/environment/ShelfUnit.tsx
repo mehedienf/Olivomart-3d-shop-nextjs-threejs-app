@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import type { ProductDto } from '@3dshop/shared';
 import type { ShelfPlacement } from '../config/supermarketLayout';
 import { useShopStore } from '@/stores/useShopStore';
+import { ProductPackageMesh } from './ProductPackageMesh';
 
 interface ShelfUnitProps {
   shelf: ShelfPlacement;
@@ -215,14 +216,10 @@ export function ShelfUnit({ shelf }: ShelfUnitProps) {
         ))}
       </RigidBody>
 
-      {/* Dynamic Interactive MongoDB Products (realistic bottles & labeled retail boxes) */}
+      {/* Dynamic Interactive MongoDB Products (unified ProductPackageMesh) */}
       {interactiveSlots.map((slot) => {
         if (pickedSlotKeys[slot.slotKey]) return null;
         const isHovered = hoveredSlotKey === slot.slotKey;
-        const isBottle =
-          slot.product.zoneId === 'snacks_beverages' ||
-          slot.product.zoneId === 'personal_care' ||
-          slot.product.zoneId === 'household';
         const userData = {
           interactiveProduct: slot.product,
           slotKey: slot.slotKey,
@@ -234,59 +231,12 @@ export function ShelfUnit({ shelf }: ShelfUnitProps) {
             position={slot.position}
             scale={isHovered ? [1.13, 1.13, 1.13] : [1, 1, 1]}
           >
-            {isBottle ? (
-              <>
-                {/* Main Bottle / Container Body */}
-                <mesh castShadow userData={userData}>
-                  <cylinderGeometry args={[0.095, 0.1, 0.3, 14]} />
-                  <meshStandardMaterial
-                    color={slot.product.boxColor}
-                    emissive={isHovered ? '#10b981' : '#000000'}
-                    emissiveIntensity={isHovered ? 0.5 : 0}
-                    roughness={0.22}
-                    metalness={0.12}
-                  />
-                </mesh>
-                {/* Wrapped Retail Label Band */}
-                <mesh position={[0, -0.01, 0]} userData={userData}>
-                  <cylinderGeometry args={[0.101, 0.102, 0.13, 14]} />
-                  <meshStandardMaterial color="#f8fafc" roughness={0.4} />
-                </mesh>
-                {/* Bottle Neck & Cap */}
-                <mesh position={[0, 0.175, 0]} castShadow userData={userData}>
-                  <cylinderGeometry args={[0.042, 0.052, 0.06, 12]} />
-                  <meshStandardMaterial color="#1e293b" roughness={0.35} />
-                </mesh>
-              </>
-            ) : (
-              <>
-                {/* Main Glossy Retail Box */}
-                <mesh castShadow userData={userData}>
-                  <boxGeometry args={slot.size} />
-                  <meshStandardMaterial
-                    color={slot.product.boxColor}
-                    emissive={isHovered ? '#10b981' : '#000000'}
-                    emissiveIntensity={isHovered ? 0.5 : 0}
-                    roughness={0.28}
-                    metalness={0.08}
-                  />
-                </mesh>
-                {/* Crisp Front & Back Printed Label Band */}
-                <mesh position={[0, 0.01, 0]} userData={userData}>
-                  <boxGeometry
-                    args={[slot.size[0] + 0.006, slot.size[1] * 0.44, slot.size[2] * 0.86]}
-                  />
-                  <meshStandardMaterial color="#f8fafc" roughness={0.45} />
-                </mesh>
-                {/* Accent Header Stripe on Box */}
-                <mesh position={[0, slot.size[1] * 0.34, 0]} userData={userData}>
-                  <boxGeometry
-                    args={[slot.size[0] + 0.008, 0.032, slot.size[2] * 0.92]}
-                  />
-                  <meshStandardMaterial color="#0f172a" roughness={0.4} />
-                </mesh>
-              </>
-            )}
+            <ProductPackageMesh
+              boxColor={slot.product.boxColor}
+              zoneId={slot.product.zoneId}
+              isHovered={isHovered}
+              userData={userData}
+            />
           </group>
         );
       })}

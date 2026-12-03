@@ -10,6 +10,7 @@ import { StylizedMaleCharacter } from './StylizedMaleCharacter';
 import { StylizedFemaleCharacter } from './StylizedFemaleCharacter';
 import { ShoppingCartMesh } from '../environment/ShoppingCartMesh';
 import { ShoppingBasketMesh } from '../environment/ShoppingBasketMesh';
+import { ProductPackageMesh } from '../environment/ProductPackageMesh';
 
 interface CharacterAvatarProps {
   gender: CharacterGender;
@@ -165,24 +166,16 @@ export function CharacterAvatar({
         </group>
       ) : null}
 
-      {/* First-Person Left Hand Holding the Picked Product (steady hold or drop-into-cart arc) */}
+      {/* First-Person Left Hand Holding the Picked Product (exact same mesh as on shelf) */}
       {!visible && activeHandProduct ? (
         <group ref={fpGrabHandRef} position={[-0.24, 1.26, -0.62]}>
-          {/* Product Package */}
-          <mesh position={[0.04, 0.02, -0.08]} castShadow>
-            <boxGeometry args={[0.16, 0.18, 0.14]} />
-            <meshStandardMaterial
-              color={activeHandProduct.boxColor}
-              emissive="#10b981"
-              emissiveIntensity={0.2}
-              roughness={0.3}
+          <group position={[0.04, 0.02, -0.08]}>
+            <ProductPackageMesh
+              boxColor={activeHandProduct.boxColor}
+              zoneId={activeHandProduct.zoneId}
+              scale={0.68}
             />
-          </mesh>
-          {/* Crisp label strip on held product */}
-          <mesh position={[0.04, 0.02, -0.08]}>
-            <boxGeometry args={[0.164, 0.075, 0.12]} />
-            <meshStandardMaterial color="#f8fafc" roughness={0.4} />
-          </mesh>
+          </group>
           {/* Left Hand gripping side of product */}
           <mesh position={[-0.06, -0.01, -0.04]} castShadow>
             <boxGeometry args={[0.075, 0.075, 0.1]} />

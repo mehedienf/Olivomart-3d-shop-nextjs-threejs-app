@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import type { CarryMode } from '@/stores/useGameStore';
 import { useShopStore } from '@/stores/useShopStore';
 import { ShoppingBasketMesh } from '../environment/ShoppingBasketMesh';
+import { ProductPackageMesh } from '../environment/ProductPackageMesh';
 
 interface StylizedFemaleCharacterProps {
   visible: boolean;
@@ -333,14 +334,13 @@ export function StylizedFemaleCharacter({
               <meshStandardMaterial color={skinColor} roughness={0.62} />
             </mesh>
             {handProduct ? (
-              <mesh position={[0, -0.3, -0.05]} castShadow>
-                <boxGeometry args={[0.15, 0.17, 0.13]} />
-                <meshStandardMaterial
-                  color={handProduct.boxColor}
-                  emissive="#10b981"
-                  emissiveIntensity={0.25}
+              <group position={[0, -0.3, -0.05]}>
+                <ProductPackageMesh
+                  boxColor={handProduct.boxColor}
+                  zoneId={handProduct.zoneId}
+                  scale={0.62}
                 />
-              </mesh>
+              </group>
             ) : null}
           </group>
         </group>

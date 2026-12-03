@@ -1,6 +1,7 @@
 'use client';
 
 import type { CartVisualItem } from '@/stores/useShopStore';
+import { ProductPackageMesh } from './ProductPackageMesh';
 
 interface ShoppingCartMeshProps {
   scale?: number;
@@ -196,24 +197,26 @@ export function ShoppingCartMesh({ scale = 1, items = [] }: ShoppingCartMeshProp
         </group>
       ))}
 
-      {/* === PHYSICAL GRABBED PRODUCTS INSIDE THE CART === */}
+      {/* === PHYSICAL GRABBED PRODUCTS INSIDE THE CART (exact same mesh as on shelf) === */}
       {items.map((item, idx) => {
         const col = idx % 2;
         const row = Math.floor(idx / 2) % 3;
         const layer = Math.floor(idx / 6);
-        const x = col === 0 ? -0.13 : 0.13;
-        const z = -0.28 + row * 0.22;
-        const y = 0.62 + layer * 0.18;
+        const x = col === 0 ? -0.14 : 0.14;
+        const z = -0.28 + row * 0.24;
+        const y = 0.64 + layer * 0.22;
         return (
-          <mesh
+          <group
             key={`${item.productId}-${idx}`}
             position={[x, y, z]}
             rotation={[0, (idx * 0.35) % 0.6, 0]}
-            castShadow
           >
-            <boxGeometry args={[0.18, 0.18, 0.17]} />
-            <meshStandardMaterial color={item.boxColor} roughness={0.42} />
-          </mesh>
+            <ProductPackageMesh
+              boxColor={item.boxColor}
+              zoneId={item.zoneId}
+              scale={0.72}
+            />
+          </group>
         );
       })}
     </group>
