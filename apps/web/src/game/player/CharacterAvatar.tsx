@@ -5,6 +5,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { CharacterGender } from '@3dshop/shared';
 import type { CarryMode } from '@/stores/useGameStore';
+import { useShopStore } from '@/stores/useShopStore';
 import { StylizedMaleCharacter } from './StylizedMaleCharacter';
 import { StylizedFemaleCharacter } from './StylizedFemaleCharacter';
 import { ShoppingCartMesh } from '../environment/ShoppingCartMesh';
@@ -20,8 +21,8 @@ interface CharacterAvatarProps {
 /**
  * Modular character visual switcher.
  * Renders the full character body in Third-Person (hidden in First-Person),
- * while keeping the pushed Shopping Cart + First-Person Hands (and 1P Basket)
- * cleanly visible in First-Person mode with subtle walking bob.
+ * while keeping the pushed Shopping Cart + First-Person Hands, 1P Basket,
+ * and First-Person Product Grab Hand animation visible in First-Person mode.
  */
 export function CharacterAvatar({
   gender,
@@ -31,7 +32,11 @@ export function CharacterAvatar({
 }: CharacterAvatarProps) {
   const fpCartRigRef = useRef<THREE.Group>(null);
   const fpBasketRigRef = useRef<THREE.Group>(null);
+  const fpGrabHandRef = useRef<THREE.Group>(null);
   const bobPhaseRef = useRef(0);
+
+  const grabbedProduct = useShopStore((s) => s.grabbedProduct);
+  const cartVisualItems = useShopStore((s) => s.cartVisualItems);
 
   const sleeveColor = gender === 'male' ? '#0f766e' : '#be185d';
   const skinColor = gender === 'male' ? '#f1c29b' : '#f5cba7';
@@ -52,6 +57,20 @@ export function CharacterAvatar({
       fpBasketRigRef.current.position.y = 1.18 + bobY * 1.4;
       fpBasketRigRef.current.position.x = 0.36 + swayX;
     }
+
+    // Smooth First-Person hand grab arc: reach out -> grab box -> pull into cart/basket
+    const grab = useShopStore.getState().grabbedProduct;
+    if (fpGrabHandRef.current && grab) {
+      const progress = Math.min(1, (Date.now() - grab.startedAt) / 900);
+      // Out-and-in smooth arc
+      const arc = Math.sin(progress * Math.PI);
+      fpGrabHandRef.current.position.set(
+        -0.18 + progress * 0.18,
+        1.26 - progress * 0.24 + arc * 0.08,
+        -0.82 + progress * 0.34,
+      );
+      fpGrabHandRef.current.rotation.x = -0.25 + progress * 0.45;
+    }
   });
 
   return (
@@ -70,36 +89,33 @@ export function CharacterAvatar({
         />
       )}
 
-      {/* Wheeled Shopping Cart (visible in BOTH 3rd-person and 1st-person) */}
+      {/* Wheeled Shopping Cart (visible in BOTH 3rd-person and 1st-person, fills up with items) */}
       {carryMode === 'cart' ? (
         <group ref={fpCartRigRef}>
           <group position={[0, 0, -0.82]}>
-            <ShoppingCartMesh scale={0.96} />
+            <ShoppingCartMesh scale={0.96} items={cartVisualItems} />
           </group>
 
-          {/* First-Person Forearms & Hands gripping the Cart Handle (shown only when 3P body is hidden) */}
+          {/* First-Person Forearms & Hands gripping the Cart Handle */}
           {!visible ? (
             <group>
-              {/* Left Arm & Hand gripping left side of handle (-0.19, 0.94, -0.38) */}
-              <group position={[-0.2, 0.96, -0.37]}>
-                {/* Hand + Fingers wrapped over handle */}
-                <mesh castShadow>
-                  <boxGeometry args={[0.085, 0.062, 0.095]} />
-                  <meshStandardMaterial color={skinColor} roughness={0.6} />
-                </mesh>
-                {/* Thumb */}
-                <mesh position={[0.048, 0.012, 0.01]} rotation={[0, 0, -0.3]}>
-                  <boxGeometry args={[0.032, 0.024, 0.055]} />
-                  <meshStandardMaterial color={skinColor} roughness={0.6} />
-                </mesh>
-                {/* Forearm extending back toward player */}
-                <mesh position={[-0.04, 0.06, 0.19]} rotation={[1.28, 0, -0.18]} castShadow>
-                  <capsuleGeometry args={[0.044, 0.26, 8, 12]} />
-                  <meshStandardMaterial color={sleeveColor} roughness={0.55} />
-                </mesh>
-              </group>
+              {!grabbedProduct ? (
+                <group position={[-0.2, 0.96, -0.37]}>
+                  <mesh castShadow>
+                    <boxGeometry args={[0.085, 0.062, 0.095]} />
+                    <meshStandardMaterial color={skinColor} roughness={0.6} />
+                  </mesh>
+                  <mesh position={[0.048, 0.012, 0.01]} rotation={[0, 0, -0.3]}>
+                    <boxGeometry args={[0.032, 0.024, 0.055]} />
+                    <meshStandardMaterial color={skinColor} roughness={0.6} />
+                  </mesh>
+                  <mesh position={[-0.04, 0.06, 0.19]} rotation={[1.28, 0, -0.18]} castShadow>
+                    <capsuleGeometry args={[0.044, 0.26, 8, 12]} />
+                    <meshStandardMaterial color={sleeveColor} roughness={0.55} />
+                  </mesh>
+                </group>
+              ) : null}
 
-              {/* Right Arm & Hand gripping right side of handle (+0.19, 0.94, -0.38) */}
               <group position={[0.2, 0.96, -0.37]}>
                 <mesh castShadow>
                   <boxGeometry args={[0.085, 0.062, 0.095]} />
@@ -119,21 +135,46 @@ export function CharacterAvatar({
         </group>
       ) : null}
 
-      {/* First-Person Basket & Hand Viewmodel (lower-right of player view) */}
+      {/* First-Person Basket & Hand Viewmodel (fills up with items) */}
       {!visible && carryMode === 'basket' ? (
         <group
           ref={fpBasketRigRef}
           position={[0.36, 1.18, -0.48]}
           rotation={[0.08, -0.22, 0]}
         >
-          <ShoppingBasketMesh handlesUp scale={0.82} />
-          {/* Right Hand gripping basket handle */}
+          <ShoppingBasketMesh handlesUp scale={0.82} items={cartVisualItems} />
           <mesh position={[0, 0.01, 0]} castShadow>
             <boxGeometry args={[0.075, 0.055, 0.085]} />
             <meshStandardMaterial color={skinColor} roughness={0.6} />
           </mesh>
           <mesh position={[0.05, 0.08, 0.16]} rotation={[1.15, 0, 0.2]} castShadow>
             <capsuleGeometry args={[0.042, 0.22, 8, 12]} />
+            <meshStandardMaterial color={sleeveColor} roughness={0.55} />
+          </mesh>
+        </group>
+      ) : null}
+
+      {/* First-Person Grabbing Hand Holding the Picked Product Box */}
+      {!visible && grabbedProduct ? (
+        <group ref={fpGrabHandRef} position={[-0.18, 1.26, -0.78]}>
+          {/* Grabbed Product Box */}
+          <mesh position={[0.04, 0.02, -0.08]} castShadow>
+            <boxGeometry args={[0.16, 0.18, 0.14]} />
+            <meshStandardMaterial
+              color={grabbedProduct.product.boxColor}
+              emissive="#10b981"
+              emissiveIntensity={0.25}
+              roughness={0.35}
+            />
+          </mesh>
+          {/* Left Hand gripping side of product */}
+          <mesh position={[-0.06, -0.01, -0.04]} castShadow>
+            <boxGeometry args={[0.075, 0.075, 0.1]} />
+            <meshStandardMaterial color={skinColor} roughness={0.6} />
+          </mesh>
+          {/* Forearm Sleeve */}
+          <mesh position={[-0.12, -0.06, 0.16]} rotation={[1.35, 0, -0.2]} castShadow>
+            <capsuleGeometry args={[0.045, 0.26, 8, 12]} />
             <meshStandardMaterial color={sleeveColor} roughness={0.55} />
           </mesh>
         </group>

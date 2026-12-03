@@ -1,9 +1,12 @@
 'use client';
 
+import type { CartVisualItem } from '@/stores/useShopStore';
+
 interface ShoppingBasketMeshProps {
   /** When true, handles stand upright in carrying position; when false, handles rest flat on the rim for stacking. */
   handlesUp?: boolean;
   scale?: number;
+  items?: CartVisualItem[];
 }
 
 /**
@@ -14,6 +17,7 @@ interface ShoppingBasketMeshProps {
 export function ShoppingBasketMesh({
   handlesUp = false,
   scale = 1,
+  items = [],
 }: ShoppingBasketMeshProps) {
   const basketColor = '#10b981';
   const rimColor = '#047857';
@@ -110,6 +114,23 @@ export function ShoppingBasketMesh({
             </mesh>
           </group>
         )}
+        {/* Physical grabbed items visible inside carried basket */}
+        {handlesUp
+          ? items.slice(0, 6).map((item, idx) => {
+              const col = idx % 2;
+              const row = Math.floor(idx / 2);
+              return (
+                <mesh
+                  key={`${item.productId}-${idx}`}
+                  position={[col === 0 ? -0.065 : 0.065, 0.11, -0.12 + row * 0.12]}
+                  rotation={[0, idx * 0.25, 0]}
+                >
+                  <boxGeometry args={[0.1, 0.11, 0.1]} />
+                  <meshStandardMaterial color={item.boxColor} roughness={0.42} />
+                </mesh>
+              );
+            })
+          : null}
       </group>
     </group>
   );

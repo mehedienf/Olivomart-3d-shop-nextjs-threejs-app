@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   Camera,
   Eye,
+  Hand,
   Keyboard,
   Layers,
   Monitor,
@@ -17,6 +18,8 @@ import {
   X,
 } from 'lucide-react';
 import { useGameStore } from '@/stores/useGameStore';
+import { useShopStore } from '@/stores/useShopStore';
+import { formatPrice } from '@/lib/api';
 import type { GraphicsQuality } from '@3dshop/shared';
 
 const QUALITY_OPTIONS: GraphicsQuality[] = ['low', 'medium', 'high'];
@@ -37,12 +40,26 @@ export function GameHud() {
   const returnToMenu = useGameStore((s) => s.returnToMenu);
   const [dismissedBasketTip, setDismissedBasketTip] = useState(false);
 
+  const hoveredProduct = useShopStore((s) => s.hoveredProduct);
+  const inspectedProduct = useShopStore((s) => s.inspectedProduct);
+  const isCartOpen = useShopStore((s) => s.isCartOpen);
+  const setCartOpen = useShopStore((s) => s.setCartOpen);
+  const cartItemCount = useShopStore((s) => s.cart?.itemCount ?? 0);
+  const cartTotalCents = useShopStore((s) => s.cart?.totalCents ?? 0);
+  const actionFeedback = useShopStore((s) => s.actionFeedback);
+  const apiOnline = useShopStore((s) => s.apiOnline);
+  const grabAndAddToCart = useShopStore((s) => s.grabAndAddToCart);
+  const openProductModal = useShopStore((s) => s.openProductModal);
+
   if (!hasStarted) return null;
+
+  const isModalOpen = Boolean(inspectedProduct) || isCartOpen;
 
   const showEntranceBasketTip =
     currentZone?.id === 'entrance' &&
     carryMode === 'none' &&
     !activePrompt &&
+    !hoveredProduct &&
     !dismissedBasketTip;
 
   return (
@@ -114,6 +131,21 @@ export function GameHud() {
 
           <button
             type="button"
+            onClick={() => setCartOpen(true)}
+            data-testid="open-cart-btn"
+            className="flex items-center gap-2 rounded-xl border border-emerald-300/40 bg-slate-950/35 px-3.5 py-2 text-xs font-semibold text-white shadow-[0_8px_24px_rgba(0,0,0,0.2),inset_0_1px_0_rgba(255,255,255,0.2)] backdrop-blur-xl transition hover:border-emerald-300/70 hover:bg-slate-950/50"
+          >
+            <ShoppingCart className="h-4 w-4 text-emerald-300" />
+            <span>Cart ({cartItemCount})</span>
+            {cartTotalCents > 0 ? (
+              <span className="rounded-md bg-emerald-400/25 px-1.5 py-0.5 text-[11px] font-bold text-emerald-200">
+                {formatPrice(cartTotalCents)}
+              </span>
+            ) : null}
+          </button>
+
+          <button
+            type="button"
             onClick={returnToMenu}
             className="flex items-center gap-1.5 rounded-xl border border-white/25 bg-slate-950/35 px-3 py-2 text-xs font-medium text-white shadow-[0_8px_24px_rgba(0,0,0,0.2),inset_0_1px_0_rgba(255,255,255,0.2)] backdrop-blur-xl transition hover:bg-slate-950/50"
           >
@@ -123,8 +155,8 @@ export function GameHud() {
         </div>
       </div>
 
-      {/* Prominent Centered Glassmorphic Camera Look Instruction (disappears immediately on click) */}
-      {!isPointerLocked ? (
+      {/* Prominent Centered Glassmorphic Camera Look Instruction (hidden when a modal/cart is open) */}
+      {!isPointerLocked && !isModalOpen ? (
         <div className="pointer-events-none fixed left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2">
           <div className="flex flex-col items-center gap-3 rounded-3xl border border-white/30 bg-slate-950/35 px-9 py-7 text-center text-white shadow-[0_16px_48px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.28)] backdrop-blur-2xl">
             <span className="relative flex h-14 w-14 items-center justify-center rounded-2xl border border-emerald-300/35 bg-emerald-400/20 text-emerald-300">
@@ -145,8 +177,8 @@ export function GameHud() {
         </div>
       ) : null}
 
-      {/* Center First-Person Crosshair */}
-      {cameraMode === 'first_person' ? (
+      {/* Center Focus / Target Reticle (shown in both 1st-Person & 3rd-Person when looking around) */}
+      {isPointerLocked ? (
         <div className="pointer-events-none fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
           <div className="h-2.5 w-2.5 rounded-full border-2 border-white/90 bg-emerald-400/60 shadow-[0_0_8px_rgba(16,185,129,0.8)]" />
         </div>
@@ -183,6 +215,65 @@ export function GameHud() {
             >
               <X className="h-4 w-4" />
             </button>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Action Feedback Toast (e.g., Grabbed 1x Product) */}
+      {actionFeedback ? (
+        <div className="pointer-events-none fixed left-1/2 top-20 z-30 -translate-x-1/2">
+          <div className="flex items-center gap-2 rounded-2xl border border-emerald-300/40 bg-slate-950/45 px-4 py-2 text-xs font-bold text-emerald-200 shadow-xl backdrop-blur-2xl">
+            <Hand className="h-4 w-4 text-emerald-300" />
+            <span>{actionFeedback}</span>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Dynamic Product Target Card (when aiming at a shelf product) */}
+      {hoveredProduct && !activePrompt && !isModalOpen ? (
+        <div className="pointer-events-none fixed bottom-28 left-1/2 z-20 -translate-x-1/2">
+          <div className="pointer-events-auto flex flex-col items-center gap-2 rounded-2xl border border-white/30 bg-slate-950/40 px-5 py-3.5 text-center text-white shadow-[0_12px_36px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.28)] backdrop-blur-2xl">
+            <div className="flex items-center gap-2.5">
+              <span
+                className="h-3.5 w-3.5 rounded-sm border border-white/40"
+                style={{ backgroundColor: hoveredProduct.product.boxColor }}
+              />
+              <span className="text-sm font-extrabold drop-shadow-sm">
+                {hoveredProduct.product.name}
+              </span>
+              <span className="rounded-lg bg-emerald-400/25 px-2 py-0.5 text-xs font-bold text-emerald-200">
+                {formatPrice(hoveredProduct.product.effectivePriceCents)}
+              </span>
+            </div>
+            <div className="flex items-center gap-3 text-xs">
+              <button
+                type="button"
+                onClick={() =>
+                  void grabAndAddToCart(
+                    hoveredProduct.product,
+                    1,
+                    hoveredProduct.slotKey,
+                  )
+                }
+                className="flex items-center gap-1.5 rounded-xl bg-emerald-400/90 px-3 py-1.5 font-bold text-slate-950 transition hover:bg-emerald-300"
+              >
+                <kbd className="rounded bg-slate-950/20 px-1.5 py-0.5 font-mono text-[11px]">F</kbd>
+                <span>Grab with Hand</span>
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  openProductModal(
+                    hoveredProduct.product,
+                    hoveredProduct.slotKey,
+                  )
+                }
+                className="flex items-center gap-1.5 rounded-xl border border-white/25 bg-white/15 px-3 py-1.5 font-semibold text-white transition hover:bg-white/25"
+              >
+                <kbd className="rounded bg-white/20 px-1.5 py-0.5 font-mono text-[11px]">E</kbd>
+                <span>Inspect</span>
+              </button>
+            </div>
           </div>
         </div>
       ) : null}
@@ -229,7 +320,10 @@ export function GameHud() {
               <kbd className="rounded border border-white/20 bg-white/15 px-1.5 py-0.5 font-mono">C</kbd> Switch Camera
             </span>
             <span>
-              <kbd className="rounded border border-white/20 bg-white/15 px-1.5 py-0.5 font-mono">E</kbd> Cart / Basket
+              <kbd className="rounded border border-white/20 bg-white/15 px-1.5 py-0.5 font-mono">E</kbd> Cart / Inspect
+            </span>
+            <span>
+              <kbd className="rounded border border-white/20 bg-white/15 px-1.5 py-0.5 font-mono">F</kbd> Grab Product
             </span>
             <span>
               <kbd className="rounded border border-white/20 bg-white/15 px-1.5 py-0.5 font-mono">Mouse</kbd> Look
@@ -269,6 +363,10 @@ export function GameHud() {
           <span className="text-slate-500">•</span>
           <Layers className="h-4 w-4 text-amber-400" />
           <span>{isRunning ? 'Running' : 'Walking / Idle'}</span>
+          <span className="text-slate-500">•</span>
+          <span className={apiOnline ? 'text-emerald-300' : 'text-amber-300'}>
+            {apiOnline ? 'DB Live' : 'API Offline'}
+          </span>
         </div>
       </div>
     </div>

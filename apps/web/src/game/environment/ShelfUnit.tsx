@@ -4,7 +4,9 @@ import { useMemo, useRef, useLayoutEffect } from 'react';
 import { RigidBody, CuboidCollider } from '@react-three/rapier';
 import { Text } from '@react-three/drei';
 import * as THREE from 'three';
+import type { ProductDto } from '@3dshop/shared';
 import type { ShelfPlacement } from '../config/supermarketLayout';
+import { useShopStore } from '@/stores/useShopStore';
 
 interface ShelfUnitProps {
   shelf: ShelfPlacement;
@@ -12,16 +14,74 @@ interface ShelfUnitProps {
 
 const TIER_HEIGHTS = [0.35, 0.92, 1.48, 2.04];
 
+interface InteractiveSlot {
+  slotKey: string;
+  product: ProductDto;
+  position: [number, number, number];
+  size: [number, number, number];
+}
+
 /**
  * Reusable modular supermarket gondola shelf unit.
- * Uses a single InstancedMesh per gondola for stylized placeholder stock
- * to keep draw calls low while providing rich visual density.
+ * Dynamically populates reachable eye-level slots with real MongoDB products
+ * (raycastable, highlightable, and grabbable), while keeping background stock
+ * rendered via a single lightweight InstancedMesh.
  */
 export function ShelfUnit({ shelf }: ShelfUnitProps) {
   const productsRef = useRef<THREE.InstancedMesh>(null);
   const { length, width, height, accentColor, productPalette } = shelf;
 
-  const productSlots = useMemo(() => {
+  const sceneShelf = useShopStore((s) => s.shelvesById[shelf.id]);
+  const zoneProducts = useShopStore((s) => s.productsByZone[shelf.zoneId]);
+  const hoveredSlotKey = useShopStore((s) => s.hoveredProduct?.slotKey ?? null);
+  const pickedSlotKeys = useShopStore((s) => s.pickedSlotKeys);
+
+  // Resolve dynamic products for this shelf from MongoDB scene or zone catalog
+  const dynamicProducts = useMemo<ProductDto[]>(() => {
+    if (sceneShelf?.slots?.length) {
+      const fromScene = sceneShelf.slots
+        .map((s) => s.product)
+        .filter((p): p is ProductDto => Boolean(p));
+      if (fromScene.length > 0) return fromScene;
+    }
+    return zoneProducts ?? [];
+  }, [sceneShelf, zoneProducts]);
+
+  // Build interactive product placements on reachable tiers (tiers 1 & 2)
+  const interactiveSlots = useMemo<InteractiveSlot[]>(() => {
+    if (dynamicProducts.length === 0) return [];
+    const slots: InteractiveSlot[] = [];
+    const columns = Math.min(4, Math.max(2, Math.floor(length / 2.6)));
+    const startZ = -length / 2 + 1.4;
+    const stepZ = columns > 1 ? (length - 2.8) / (columns - 1) : 0;
+    const reachableTiers = [1, 2];
+
+    let productIdx = 0;
+    for (const tierIdx of reachableTiers) {
+      const tierY = TIER_HEIGHTS[tierIdx] ?? 1.2;
+      if (tierY > height - 0.3) continue;
+      for (let col = 0; col < columns; col++) {
+        const z = startZ + col * stepZ;
+        for (const side of [-1, 1] as const) {
+          const product = dynamicProducts[productIdx % dynamicProducts.length]!;
+          productIdx++;
+          const boxH = 0.34;
+          const boxW = 0.3;
+          const boxD = 0.24;
+          slots.push({
+            slotKey: `${shelf.id}-t${tierIdx}-c${col}-s${side}`,
+            product,
+            position: [side * (width * 0.29), tierY + 0.04 + boxH / 2, z],
+            size: [boxD, boxH, boxW],
+          });
+        }
+      }
+    }
+    return slots;
+  }, [dynamicProducts, height, length, shelf.id, width]);
+
+  // Decorative background instanced stock (skips tiers 1 & 2 if dynamic products are loaded)
+  const fillerSlots = useMemo(() => {
     const items: Array<{
       x: number;
       y: number;
@@ -32,21 +92,26 @@ export function ShelfUnit({ shelf }: ShelfUnitProps) {
       colorHex: string;
     }> = [];
 
-    const columns = Math.max(4, Math.floor(length / 0.85));
+    const hasDynamic = dynamicProducts.length > 0;
+    const columns = Math.max(4, Math.floor(length / 0.88));
     const startZ = -length / 2 + 0.65;
     const stepZ = (length - 1.3) / Math.max(1, columns - 1);
 
     TIER_HEIGHTS.forEach((tierY, tierIndex) => {
       if (tierY > height - 0.25) return;
+      // Leave eye-level tiers clean for real interactive DB products when online
+      if (hasDynamic && (tierIndex === 1 || tierIndex === 2)) return;
+
       for (let col = 0; col < columns; col++) {
         const z = startZ + col * stepZ;
-        // Both sides of double-sided gondola
         for (const side of [-1, 1]) {
           const seed = (tierIndex * 31 + col * 17 + (side > 0 ? 7 : 3)) % 11;
-          const boxH = 0.26 + (seed % 3) * 0.06;
-          const boxW = 0.28 + (seed % 2) * 0.08;
-          const boxD = 0.24 + (seed % 3) * 0.05;
-          const colorHex = productPalette[(tierIndex + col + (side > 0 ? 1 : 0)) % productPalette.length] ?? '#94a3b8';
+          const boxH = 0.26 + (seed % 3) * 0.05;
+          const boxW = 0.28 + (seed % 2) * 0.07;
+          const boxD = 0.24 + (seed % 3) * 0.04;
+          const colorHex =
+            productPalette[(tierIndex + col + (side > 0 ? 1 : 0)) % productPalette.length] ??
+            '#94a3b8';
 
           items.push({
             x: side * (width * 0.27),
@@ -62,15 +127,15 @@ export function ShelfUnit({ shelf }: ShelfUnitProps) {
     });
 
     return items;
-  }, [length, width, height, productPalette]);
+  }, [dynamicProducts.length, length, width, height, productPalette]);
 
   useLayoutEffect(() => {
     const mesh = productsRef.current;
-    if (!mesh) return;
+    if (!mesh || fillerSlots.length === 0) return;
     const dummy = new THREE.Object3D();
     const color = new THREE.Color();
 
-    productSlots.forEach((slot, idx) => {
+    fillerSlots.forEach((slot, idx) => {
       dummy.position.set(slot.x, slot.y, slot.z);
       dummy.scale.set(slot.sx, slot.sy, slot.sz);
       dummy.updateMatrix();
@@ -84,7 +149,7 @@ export function ShelfUnit({ shelf }: ShelfUnitProps) {
     if (mesh.instanceColor) {
       mesh.instanceColor.needsUpdate = true;
     }
-  }, [productSlots]);
+  }, [fillerSlots]);
 
   return (
     <group position={shelf.position} rotation={[0, shelf.rotationY, 0]}>
@@ -112,7 +177,6 @@ export function ShelfUnit({ shelf }: ShelfUnitProps) {
                 <boxGeometry args={[width - 0.06, 0.06, length - 0.08]} />
                 <meshStandardMaterial color="#e2e8f0" roughness={0.45} metalness={0.15} />
               </mesh>
-              {/* Price rails on both sides */}
               <mesh position={[width / 2 - 0.02, 0, 0]}>
                 <boxGeometry args={[0.02, 0.055, length - 0.08]} />
                 <meshStandardMaterial color={accentColor} roughness={0.4} />
@@ -151,15 +215,45 @@ export function ShelfUnit({ shelf }: ShelfUnitProps) {
         ))}
       </RigidBody>
 
-      {/* Instanced Stylized Products */}
-      <instancedMesh
-        ref={productsRef}
-        args={[undefined, undefined, productSlots.length]}
-        castShadow
-      >
-        <boxGeometry args={[1, 1, 1]} />
-        <meshStandardMaterial roughness={0.45} metalness={0.08} />
-      </instancedMesh>
+      {/* Dynamic Interactive MongoDB Products (highlighted on aim, disappear when grabbed) */}
+      {interactiveSlots.map((slot) => {
+        if (pickedSlotKeys[slot.slotKey]) return null;
+        const isHovered = hoveredSlotKey === slot.slotKey;
+        return (
+          <mesh
+            key={slot.slotKey}
+            position={slot.position}
+            scale={isHovered ? [1.14, 1.14, 1.14] : [1, 1, 1]}
+            castShadow
+            userData={{
+              interactiveProduct: slot.product,
+              slotKey: slot.slotKey,
+            }}
+          >
+            <boxGeometry args={slot.size} />
+            <meshStandardMaterial
+              color={slot.product.boxColor}
+              emissive={isHovered ? '#10b981' : '#000000'}
+              emissiveIntensity={isHovered ? 0.55 : 0}
+              roughness={0.38}
+              metalness={0.1}
+            />
+          </mesh>
+        );
+      })}
+
+      {/* Instanced Background Stock */}
+      {fillerSlots.length > 0 ? (
+        <instancedMesh
+          key={`filler-${fillerSlots.length}`}
+          ref={productsRef}
+          args={[undefined, undefined, fillerSlots.length]}
+          castShadow
+        >
+          <boxGeometry args={[1, 1, 1]} />
+          <meshStandardMaterial roughness={0.45} metalness={0.08} />
+        </instancedMesh>
+      ) : null}
     </group>
   );
 }

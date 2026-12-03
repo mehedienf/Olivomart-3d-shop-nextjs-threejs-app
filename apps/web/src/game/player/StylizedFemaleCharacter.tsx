@@ -4,6 +4,7 @@ import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { CarryMode } from '@/stores/useGameStore';
+import { useShopStore } from '@/stores/useShopStore';
 import { ShoppingBasketMesh } from '../environment/ShoppingBasketMesh';
 
 interface StylizedFemaleCharacterProps {
@@ -38,6 +39,8 @@ export function StylizedFemaleCharacter({
   const rightShinRef = useRef<THREE.Group>(null);
 
   const phaseRef = useRef(0);
+  const grabbedProduct = useShopStore((s) => s.grabbedProduct);
+  const cartVisualItems = useShopStore((s) => s.cartVisualItems);
 
   useFrame((_, delta) => {
     if (!visible) return;
@@ -86,9 +89,14 @@ export function StylizedFemaleCharacter({
 
     const pushingCart = carryMode === 'cart';
     const holdingBasket = carryMode === 'basket';
+    const grabActive = Boolean(useShopStore.getState().grabbedProduct);
 
     if (leftArmRef.current && rightArmRef.current) {
-      if (pushingCart) {
+      if (grabActive) {
+        leftArmRef.current.rotation.x = 1.25;
+        rightArmRef.current.rotation.x = pushingCart ? 0.74 : holdingBasket ? 0.08 : -armSwing;
+        rightArmRef.current.rotation.z = holdingBasket ? 0.16 : 0;
+      } else if (pushingCart) {
         leftArmRef.current.rotation.x = 0.74;
         rightArmRef.current.rotation.x = 0.74;
         rightArmRef.current.rotation.z = 0;
@@ -100,7 +108,10 @@ export function StylizedFemaleCharacter({
     }
 
     if (leftForearmRef.current && rightForearmRef.current) {
-      if (pushingCart) {
+      if (grabActive) {
+        leftForearmRef.current.rotation.x = 0.36;
+        rightForearmRef.current.rotation.x = pushingCart ? 0.22 : 0.18;
+      } else if (pushingCart) {
         leftForearmRef.current.rotation.x = 0.22;
         rightForearmRef.current.rotation.x = 0.22;
       } else {
@@ -318,6 +329,16 @@ export function StylizedFemaleCharacter({
               <sphereGeometry args={[0.045, 10, 10]} />
               <meshStandardMaterial color={skinColor} roughness={0.62} />
             </mesh>
+            {grabbedProduct ? (
+              <mesh position={[0, -0.3, -0.05]} castShadow>
+                <boxGeometry args={[0.15, 0.17, 0.13]} />
+                <meshStandardMaterial
+                  color={grabbedProduct.product.boxColor}
+                  emissive="#10b981"
+                  emissiveIntensity={0.25}
+                />
+              </mesh>
+            ) : null}
           </group>
         </group>
 
@@ -338,7 +359,7 @@ export function StylizedFemaleCharacter({
             </mesh>
             {carryMode === 'basket' ? (
               <group position={[0.05, -0.23, -0.02]} rotation={[-0.18, 0, -0.16]}>
-                <ShoppingBasketMesh handlesUp scale={0.9} />
+                <ShoppingBasketMesh handlesUp scale={0.9} items={cartVisualItems} />
               </group>
             ) : null}
           </group>

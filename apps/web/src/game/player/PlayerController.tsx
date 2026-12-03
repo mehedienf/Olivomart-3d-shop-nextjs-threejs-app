@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { detectSupermarketZone } from '@3dshop/shared';
 import { STORE_DIMENSIONS } from '../config/supermarketLayout';
 import { useGameStore } from '@/stores/useGameStore';
+import { useShopStore } from '@/stores/useShopStore';
 import { CharacterAvatar } from './CharacterAvatar';
 import {
   PLAYER_CONSTANTS,
@@ -95,13 +96,34 @@ export function PlayerController({ playerPositionRef }: PlayerControllerProps) {
         case 'KeyE':
           if (!event.repeat) {
             const store = useGameStore.getState();
-            if (!store.hasStarted || !store.activePrompt) break;
-            if (store.activePrompt.id === 'pick_cart') {
+            const shop = useShopStore.getState();
+            if (!store.hasStarted || shop.inspectedProduct || shop.isCartOpen) break;
+
+            if (store.activePrompt?.id === 'pick_cart') {
               store.setCarryMode('cart', store.activePrompt.cartIndex);
-            } else if (store.activePrompt.id === 'pick_basket') {
+            } else if (store.activePrompt?.id === 'pick_basket') {
               store.setCarryMode('basket');
-            } else if (store.activePrompt.id === 'return_carrier') {
+            } else if (store.activePrompt?.id === 'return_carrier') {
               store.setCarryMode('none');
+            } else if (shop.hoveredProduct) {
+              shop.openProductModal(
+                shop.hoveredProduct.product,
+                shop.hoveredProduct.slotKey,
+              );
+            }
+          }
+          break;
+        case 'KeyF':
+          if (!event.repeat) {
+            const store = useGameStore.getState();
+            const shop = useShopStore.getState();
+            if (!store.hasStarted || shop.inspectedProduct || shop.isCartOpen) break;
+            if (shop.hoveredProduct) {
+              void shop.grabAndAddToCart(
+                shop.hoveredProduct.product,
+                1,
+                shop.hoveredProduct.slotKey,
+              );
             }
           }
           break;
@@ -151,7 +173,9 @@ export function PlayerController({ playerPositionRef }: PlayerControllerProps) {
     };
 
     const handleMouseDown = (event: MouseEvent) => {
-      if (!useGameStore.getState().hasStarted) return;
+      const game = useGameStore.getState();
+      const shop = useShopStore.getState();
+      if (!game.hasStarted || shop.inspectedProduct || shop.isCartOpen) return;
       if (event.button === 0) {
         isDraggingLookRef.current = true;
         if (document.pointerLockElement !== domElement && typeof domElement.requestPointerLock === 'function') {
@@ -292,9 +316,11 @@ export function PlayerController({ playerPositionRef }: PlayerControllerProps) {
       const euler = new THREE.Euler(pitchRef.current, yawRef.current, 0, 'YXZ');
       camera.quaternion.setFromEuler(euler);
     } else {
+      // Straight-behind centered 3P camera with look target slightly above head
+      // so the character stays centered and the focus reticle sits cleanly above/in front of the head.
       const targetTuple: [number, number, number] = [
         currentPos.x,
-        currentPos.y + PLAYER_CONSTANTS.thirdPersonTargetHeight,
+        currentPos.y + 1.78,
         currentPos.z,
       ];
       const idealCam = computeThirdPersonCameraPosition(
@@ -304,7 +330,7 @@ export function PlayerController({ playerPositionRef }: PlayerControllerProps) {
         store.thirdPersonDistance,
       );
 
-      rayOriginVec.current.set(targetTuple[0], targetTuple[1], targetTuple[2]);
+      rayOriginVec.current.set(currentPos.x, currentPos.y + 1.65, currentPos.z);
       desiredCamPos.current.set(idealCam[0], idealCam[1], idealCam[2]);
       rayDirVec.current.subVectors(desiredCamPos.current, rayOriginVec.current);
       const boomDistance = rayDirVec.current.length();
@@ -331,7 +357,12 @@ export function PlayerController({ playerPositionRef }: PlayerControllerProps) {
       }
 
       camera.position.lerp(desiredCamPos.current, Math.min(1, delta * 18));
-      lookTargetVec.current.set(targetTuple[0], targetTuple[1], targetTuple[2]);
+      const forwardAim = 4.0;
+      lookTargetVec.current.set(
+        targetTuple[0] - Math.sin(yawRef.current) * forwardAim,
+        targetTuple[1] - Math.sin(pitchRef.current) * forwardAim,
+        targetTuple[2] - Math.cos(yawRef.current) * forwardAim,
+      );
       camera.lookAt(lookTargetVec.current);
     }
   });
@@ -350,7 +381,7 @@ export function PlayerController({ playerPositionRef }: PlayerControllerProps) {
         args={[PLAYER_CONSTANTS.capsuleHalfHeight, PLAYER_CONSTANTS.capsuleRadius]}
         position={[0, PLAYER_CONSTANTS.capsuleHalfHeight + PLAYER_CONSTANTS.capsuleRadius, 0]}
       />
-      <group ref={avatarGroupRef}>
+      <group ref={avatarGroupRef} name="player-avatar-root">
         <CharacterAvatar
           gender={selectedCharacter}
           visible={cameraMode === 'third_person'}

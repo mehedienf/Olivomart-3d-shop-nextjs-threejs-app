@@ -9,6 +9,7 @@ import { StoreExterior } from './environment/StoreExterior';
 import { ShelfUnit } from './environment/ShelfUnit';
 import { PromoAndCheckout } from './environment/PromoAndCheckout';
 import { PlayerController } from './player/PlayerController';
+import { ProductRaycaster } from './interaction/ProductRaycaster';
 
 /**
  * Top-level 3D Supermarket World composition inside R3F <Canvas>.
@@ -34,6 +35,7 @@ export function SupermarketScene() {
 
           <PromoAndCheckout playerPositionRef={playerPositionRef} />
           <PlayerController playerPositionRef={playerPositionRef} />
+          <ProductRaycaster playerPositionRef={playerPositionRef} />
         </Physics>
       </Suspense>
     </>

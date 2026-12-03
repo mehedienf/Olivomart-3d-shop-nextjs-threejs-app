@@ -1,17 +1,20 @@
 'use client';
 
+import type { CartVisualItem } from '@/stores/useShopStore';
+
 interface ShoppingCartMeshProps {
   scale?: number;
+  items?: CartVisualItem[];
 }
 
 /**
  * Transparent open-wire supermarket shopping cart with slim chrome tubular rails,
  * open see-through grid bars (sides, front, bottom, and rear tray), ergonomic
- * OlivoMart handle, and 4 caster wheels.
+ * OlivoMart handle, 4 caster wheels, and optional visual product boxes inside.
  *
  * Orientation: front points along -Z, push handle sits at (0, 0.98, +0.46).
  */
-export function ShoppingCartMesh({ scale = 1 }: ShoppingCartMeshProps) {
+export function ShoppingCartMesh({ scale = 1, items = [] }: ShoppingCartMeshProps) {
   const chromeColor = '#e2e8f0';
   const handleGrip = '#10b981';
   const accentDark = '#0f172a';
@@ -192,6 +195,27 @@ export function ShoppingCartMesh({ scale = 1 }: ShoppingCartMeshProps) {
           </mesh>
         </group>
       ))}
+
+      {/* === PHYSICAL GRABBED PRODUCTS INSIDE THE CART === */}
+      {items.map((item, idx) => {
+        const col = idx % 2;
+        const row = Math.floor(idx / 2) % 3;
+        const layer = Math.floor(idx / 6);
+        const x = col === 0 ? -0.13 : 0.13;
+        const z = -0.28 + row * 0.22;
+        const y = 0.62 + layer * 0.18;
+        return (
+          <mesh
+            key={`${item.productId}-${idx}`}
+            position={[x, y, z]}
+            rotation={[0, (idx * 0.35) % 0.6, 0]}
+            castShadow
+          >
+            <boxGeometry args={[0.18, 0.18, 0.17]} />
+            <meshStandardMaterial color={item.boxColor} roughness={0.42} />
+          </mesh>
+        );
+      })}
     </group>
   );
 }
