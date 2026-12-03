@@ -36,8 +36,8 @@ export function LandingOverlay() {
   if (hasStarted) return null;
 
   return (
-    <div className="fixed inset-0 z-30 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-md">
-      <div className="w-full max-w-2xl rounded-3xl border border-white/15 bg-slate-900/90 p-6 text-white shadow-2xl sm:p-8">
+    <div className="fixed inset-0 z-30 flex items-center justify-center bg-slate-950/35 p-4 backdrop-blur-sm">
+      <div className="w-full max-w-2xl rounded-3xl border border-white/30 bg-slate-950/40 p-6 text-white shadow-[0_24px_64px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.28)] backdrop-blur-2xl sm:p-8">
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/30">
@@ -77,10 +77,10 @@ export function LandingOverlay() {
                   key={char.id}
                   type="button"
                   onClick={() => setSelectedCharacter(char.id)}
-                  className={`flex flex-col items-start rounded-2xl border p-4 text-left transition ${
+                  className={`flex flex-col items-start rounded-2xl border p-4 text-left backdrop-blur-md transition ${
                     active
                       ? char.accent
-                      : 'border-white/10 bg-white/5 text-slate-300 hover:border-white/25'
+                      : 'border-white/20 bg-white/10 text-white/85 hover:border-white/35 hover:bg-white/15'
                   }`}
                 >
                   <span className="text-sm font-bold">{char.label}</span>
@@ -93,9 +93,9 @@ export function LandingOverlay() {
 
         {/* Graphics Quality & Controls Summary */}
         <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
-            <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
-              <Monitor className="h-4 w-4 text-sky-400" />
+          <div className="rounded-2xl border border-white/20 bg-white/10 p-4 backdrop-blur-md">
+            <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-white/75">
+              <Monitor className="h-4 w-4 text-sky-300" />
               <span>Graphics Quality</span>
             </div>
             <div className="flex gap-2">
@@ -106,8 +106,8 @@ export function LandingOverlay() {
                   onClick={() => setGraphicsQuality(q.id)}
                   className={`flex-1 rounded-xl py-2 text-xs font-semibold transition ${
                     graphicsQuality === q.id
-                      ? 'bg-emerald-500 text-slate-950'
-                      : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                      ? 'bg-emerald-400/90 text-slate-950 shadow-sm'
+                      : 'border border-white/15 bg-white/10 text-white/85 hover:bg-white/20'
                   }`}
                 >
                   {q.label}
@@ -116,7 +116,7 @@ export function LandingOverlay() {
             </div>
           </div>
 
-          <div className="rounded-2xl border border-white/10 bg-white/5 p-4 text-xs text-slate-300">
+          <div className="rounded-2xl border border-white/20 bg-white/10 p-4 text-xs text-white/85 backdrop-blur-md">
             <div className="mb-2 flex items-center gap-2 font-semibold uppercase tracking-wider text-slate-400">
               <Gamepad2 className="h-4 w-4 text-amber-400" />
               <span>Desktop Controls</span>

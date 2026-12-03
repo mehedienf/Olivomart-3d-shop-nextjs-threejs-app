@@ -50,18 +50,18 @@ export function GameHud() {
       {/* Top Bar */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         {/* Brand & Current Zone Pill */}
-        <div className="pointer-events-auto flex items-center gap-3 rounded-2xl border border-white/15 bg-slate-950/75 px-4 py-2.5 text-white shadow-xl backdrop-blur-md">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-400">
+        <div className="pointer-events-auto flex items-center gap-3 rounded-2xl border border-white/25 bg-slate-950/35 px-4 py-2.5 text-white shadow-[0_8px_32px_rgba(0,0,0,0.22),inset_0_1px_0_rgba(255,255,255,0.2)] backdrop-blur-xl">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-400/30 bg-emerald-500/20 text-emerald-300">
             <Sparkles className="h-5 w-5" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-sm font-bold tracking-wide">OLIVOMART</span>
-              <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">
+              <span className="text-sm font-bold tracking-wide drop-shadow-sm">OLIVOMART</span>
+              <span className="rounded-full border border-emerald-300/30 bg-emerald-500/20 px-2 py-0.5 text-[11px] font-semibold text-emerald-200">
                 3D Store
               </span>
             </div>
-            <div className="mt-0.5 flex items-center gap-2 text-xs text-slate-300">
+            <div className="mt-0.5 flex items-center gap-2 text-xs text-white/85">
               <span
                 className="inline-block h-2 w-2 rounded-full"
                 style={{ backgroundColor: currentZone?.accentColor ?? '#94a3b8' }}
@@ -81,21 +81,21 @@ export function GameHud() {
             type="button"
             onClick={toggleCameraMode}
             data-testid="camera-toggle-btn"
-            className="flex items-center gap-2 rounded-xl border border-white/15 bg-slate-950/75 px-3.5 py-2 text-xs font-semibold text-white shadow-lg backdrop-blur-md transition hover:border-emerald-400/50 hover:bg-slate-900"
+            className="flex items-center gap-2 rounded-xl border border-white/25 bg-slate-950/35 px-3.5 py-2 text-xs font-semibold text-white shadow-[0_8px_24px_rgba(0,0,0,0.2),inset_0_1px_0_rgba(255,255,255,0.2)] backdrop-blur-xl transition hover:border-emerald-300/50 hover:bg-slate-950/50"
           >
             {cameraMode === 'first_person' ? (
-              <Eye className="h-4 w-4 text-sky-400" />
+              <Eye className="h-4 w-4 text-sky-300" />
             ) : (
-              <Camera className="h-4 w-4 text-emerald-400" />
+              <Camera className="h-4 w-4 text-emerald-300" />
             )}
             <span>
               {cameraMode === 'first_person' ? 'First Person (1P)' : 'Third Person (3P)'}
             </span>
-            <kbd className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] text-slate-300">C</kbd>
+            <kbd className="rounded border border-white/20 bg-white/15 px-1.5 py-0.5 text-[10px] text-white">C</kbd>
           </button>
 
-          <div className="flex items-center gap-1 rounded-xl border border-white/15 bg-slate-950/75 p-1 text-xs text-white shadow-lg backdrop-blur-md">
-            <Monitor className="ml-2 mr-1 h-3.5 w-3.5 text-slate-400" />
+          <div className="flex items-center gap-1 rounded-xl border border-white/25 bg-slate-950/35 p-1 text-xs text-white shadow-[0_8px_24px_rgba(0,0,0,0.2),inset_0_1px_0_rgba(255,255,255,0.2)] backdrop-blur-xl">
+            <Monitor className="ml-2 mr-1 h-3.5 w-3.5 text-white/70" />
             {QUALITY_OPTIONS.map((q) => (
               <button
                 key={q}
@@ -103,8 +103,8 @@ export function GameHud() {
                 onClick={() => setGraphicsQuality(q)}
                 className={`rounded-lg px-2.5 py-1 capitalize transition ${
                   graphicsQuality === q
-                    ? 'bg-emerald-500 font-semibold text-slate-950'
-                    : 'text-slate-300 hover:bg-white/10'
+                    ? 'bg-emerald-400/90 font-semibold text-slate-950 shadow-sm'
+                    : 'text-white/85 hover:bg-white/15'
                 }`}
               >
                 {q}
@@ -115,7 +115,7 @@ export function GameHud() {
           <button
             type="button"
             onClick={returnToMenu}
-            className="flex items-center gap-1.5 rounded-xl border border-white/15 bg-slate-950/75 px-3 py-2 text-xs font-medium text-slate-200 shadow-lg backdrop-blur-md transition hover:bg-slate-900"
+            className="flex items-center gap-1.5 rounded-xl border border-white/25 bg-slate-950/35 px-3 py-2 text-xs font-medium text-white shadow-[0_8px_24px_rgba(0,0,0,0.2),inset_0_1px_0_rgba(255,255,255,0.2)] backdrop-blur-xl transition hover:bg-slate-950/50"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             <span>Menu</span>
@@ -123,26 +123,24 @@ export function GameHud() {
         </div>
       </div>
 
-      {/* Sleek Top-Center Camera Look Instruction (never blocks character or crosshair) */}
+      {/* Prominent Centered Glassmorphic Camera Look Instruction (disappears immediately on click) */}
       {!isPointerLocked ? (
-        <div className="pointer-events-none fixed left-1/2 top-20 z-20 -translate-x-1/2 sm:top-6">
-          <div className="flex items-center gap-3 rounded-2xl border border-emerald-400/35 bg-slate-950/85 px-4 py-2 text-xs text-slate-100 shadow-2xl shadow-emerald-950/50 backdrop-blur-md">
-            <span className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-400">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-xl bg-emerald-400/25" />
-              <MousePointerClick className="relative h-4 w-4" />
+        <div className="pointer-events-none fixed left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2">
+          <div className="flex flex-col items-center gap-3 rounded-3xl border border-white/30 bg-slate-950/35 px-9 py-7 text-center text-white shadow-[0_16px_48px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.28)] backdrop-blur-2xl">
+            <span className="relative flex h-14 w-14 items-center justify-center rounded-2xl border border-emerald-300/35 bg-emerald-400/20 text-emerald-300">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-2xl bg-emerald-400/25" />
+              <MousePointerClick className="relative h-7 w-7" />
             </span>
-            <div className="flex flex-col leading-tight">
-              <span className="font-semibold text-white">
-                Click anywhere to look around
-              </span>
-              <span className="mt-0.5 text-[11px] text-slate-400">
-                Move mouse to turn • Press{' '}
-                <kbd className="rounded border border-white/15 bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-slate-200">
-                  Esc
-                </kbd>{' '}
-                to show cursor
-              </span>
-            </div>
+            <h2 className="text-xl font-extrabold tracking-tight text-white drop-shadow-sm sm:text-2xl">
+              Click anywhere to look around
+            </h2>
+            <p className="text-sm text-white/85 drop-shadow-sm">
+              Move mouse to turn camera &amp; character • Press{' '}
+              <kbd className="rounded-md border border-white/30 bg-white/20 px-2 py-0.5 font-mono text-xs font-semibold text-white">
+                Esc
+              </kbd>{' '}
+              anytime to release cursor
+            </p>
           </div>
         </div>
       ) : null}
@@ -154,25 +152,25 @@ export function GameHud() {
         </div>
       ) : null}
 
-      {/* Entrance Welcome Guidance Toast (appears immediately upon entering the store) */}
+      {/* Entrance Welcome Guidance Toast (frosted glass) */}
       {showEntranceBasketTip ? (
         <div
           data-testid="entrance-basket-tip"
           className="pointer-events-none fixed bottom-28 left-1/2 z-20 -translate-x-1/2"
         >
-          <div className="pointer-events-auto flex items-center gap-3.5 rounded-2xl border border-emerald-400/45 bg-slate-950/90 px-4 py-3 text-white shadow-2xl shadow-emerald-950/60 backdrop-blur-md">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-400">
+          <div className="pointer-events-auto flex items-center gap-3.5 rounded-2xl border border-white/30 bg-slate-950/35 px-5 py-3.5 text-white shadow-[0_12px_36px_rgba(0,0,0,0.25),inset_0_1px_0_rgba(255,255,255,0.25)] backdrop-blur-2xl">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-emerald-300/35 bg-emerald-400/20 text-emerald-300">
               <ArrowLeft className="h-5 w-5 animate-pulse" />
             </div>
             <div className="pr-1">
-              <div className="flex items-center gap-1.5 text-sm font-bold text-white">
-                <ShoppingBasket className="h-4 w-4 text-emerald-400" />
+              <div className="flex items-center gap-1.5 text-sm font-bold text-white drop-shadow-sm">
+                <ShoppingBasket className="h-4 w-4 text-emerald-300" />
                 <span>Pick a Basket or Cart from your left</span>
               </div>
-              <p className="mt-0.5 text-xs text-slate-300">
-                Head to <strong className="text-emerald-300">CARTS &amp; BASKETS</strong> on the
+              <p className="mt-0.5 text-xs text-white/85">
+                Head to <strong className="text-emerald-200">CARTS &amp; BASKETS</strong> on the
                 left side and press{' '}
-                <kbd className="rounded bg-white/15 px-1.5 py-0.5 font-mono text-[11px] text-white">
+                <kbd className="rounded border border-white/25 bg-white/20 px-1.5 py-0.5 font-mono text-[11px] text-white">
                   E
                 </kbd>
               </p>
@@ -181,7 +179,7 @@ export function GameHud() {
               type="button"
               aria-label="Dismiss tip"
               onClick={() => setDismissedBasketTip(true)}
-              className="rounded-lg p-1 text-slate-400 transition hover:bg-white/10 hover:text-white"
+              className="rounded-lg p-1 text-white/70 transition hover:bg-white/15 hover:text-white"
             >
               <X className="h-4 w-4" />
             </button>
@@ -189,7 +187,7 @@ export function GameHud() {
         </div>
       ) : null}
 
-      {/* Floating Action Prompt (cleanly positioned above bottom bar) */}
+      {/* Floating Action Prompt (frosted glass) */}
       {activePrompt ? (
         <div className="pointer-events-none fixed bottom-28 left-1/2 z-20 -translate-x-1/2">
           <button
@@ -200,49 +198,49 @@ export function GameHud() {
               else if (activePrompt.id === 'return_carrier') setCarryMode('none');
             }}
             data-testid="interaction-prompt"
-            className="pointer-events-auto flex items-center gap-2.5 rounded-2xl border border-emerald-400/50 bg-slate-950/90 px-5 py-2.5 text-sm font-semibold text-white shadow-2xl shadow-emerald-500/20 backdrop-blur-md transition hover:scale-[1.02] hover:bg-slate-900"
+            className="pointer-events-auto flex items-center gap-2.5 rounded-2xl border border-white/30 bg-slate-950/35 px-5 py-2.5 text-sm font-semibold text-white shadow-[0_12px_36px_rgba(0,0,0,0.25),inset_0_1px_0_rgba(255,255,255,0.28)] backdrop-blur-2xl transition hover:scale-[1.02] hover:border-emerald-300/50 hover:bg-slate-950/50"
           >
-            <kbd className="flex h-6 min-w-6 items-center justify-center rounded-md bg-emerald-500 px-1.5 font-mono text-xs font-bold text-slate-950">
+            <kbd className="flex h-6 min-w-6 items-center justify-center rounded-md bg-emerald-400/90 px-1.5 font-mono text-xs font-bold text-slate-950">
               {activePrompt.keyHint}
             </kbd>
-            <span>{activePrompt.label}</span>
+            <span className="drop-shadow-sm">{activePrompt.label}</span>
           </button>
         </div>
       ) : null}
 
-      {/* Bottom Bar: Controls Legend & Avatar Status */}
+      {/* Bottom Bar: Controls Legend & Avatar Status (frosted glass) */}
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="rounded-2xl border border-white/15 bg-slate-950/75 px-4 py-3 text-xs text-slate-200 shadow-xl backdrop-blur-md">
-          <div className="mb-1.5 flex items-center gap-1.5 font-semibold text-emerald-400">
+        <div className="rounded-2xl border border-white/25 bg-slate-950/35 px-4 py-3 text-xs text-white/90 shadow-[0_8px_32px_rgba(0,0,0,0.22),inset_0_1px_0_rgba(255,255,255,0.2)] backdrop-blur-xl">
+          <div className="mb-1.5 flex items-center gap-1.5 font-semibold text-emerald-300">
             <Keyboard className="h-3.5 w-3.5" />
             <span>Controls</span>
           </div>
           <div className="grid grid-cols-2 gap-x-5 gap-y-1 sm:grid-cols-3">
             <span>
-              <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono">W A S D</kbd> Move
+              <kbd className="rounded border border-white/20 bg-white/15 px-1.5 py-0.5 font-mono">W A S D</kbd> Move
             </span>
             <span>
-              <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono">Shift</kbd> Run
+              <kbd className="rounded border border-white/20 bg-white/15 px-1.5 py-0.5 font-mono">Shift</kbd> Run
             </span>
             <span>
-              <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono">Space</kbd> Jump
+              <kbd className="rounded border border-white/20 bg-white/15 px-1.5 py-0.5 font-mono">Space</kbd> Jump
             </span>
             <span>
-              <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono">C</kbd> Switch Camera
+              <kbd className="rounded border border-white/20 bg-white/15 px-1.5 py-0.5 font-mono">C</kbd> Switch Camera
             </span>
             <span>
-              <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono">E</kbd> Cart / Basket
+              <kbd className="rounded border border-white/20 bg-white/15 px-1.5 py-0.5 font-mono">E</kbd> Cart / Basket
             </span>
             <span>
-              <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono">Mouse</kbd> Look
+              <kbd className="rounded border border-white/20 bg-white/15 px-1.5 py-0.5 font-mono">Mouse</kbd> Look
             </span>
             <span>
-              <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono">Scroll</kbd> 3P Zoom
+              <kbd className="rounded border border-white/20 bg-white/15 px-1.5 py-0.5 font-mono">Scroll</kbd> 3P Zoom
             </span>
           </div>
         </div>
 
-        <div className="flex items-center gap-3 rounded-2xl border border-white/15 bg-slate-950/75 px-4 py-2.5 text-xs text-slate-200 shadow-xl backdrop-blur-md">
+        <div className="flex items-center gap-3 rounded-2xl border border-white/25 bg-slate-950/35 px-4 py-2.5 text-xs text-white/90 shadow-[0_8px_32px_rgba(0,0,0,0.22),inset_0_1px_0_rgba(255,255,255,0.2)] backdrop-blur-xl">
           <User className="h-4 w-4 text-sky-400" />
           <span className="capitalize">{selectedCharacter} Avatar</span>
           <span className="text-slate-500">•</span>

@@ -5,165 +5,168 @@ interface ShoppingCartMeshProps {
 }
 
 /**
- * Clean, modern stylized supermarket shopping cart with real tubular chrome rails,
- * slatted basket bars (no ugly wireframe triangulation), ergonomic OlivoMart handle,
- * inner fold-out tray, and 4 caster wheels.
+ * Transparent open-wire supermarket shopping cart with slim chrome tubular rails,
+ * open see-through grid bars (sides, front, bottom, and rear tray), ergonomic
+ * OlivoMart handle, and 4 caster wheels.
  *
  * Orientation: front points along -Z, push handle sits at (0, 0.98, +0.46).
  */
 export function ShoppingCartMesh({ scale = 1 }: ShoppingCartMeshProps) {
-  const chromeColor = '#cbd5e1';
-  const darkMetal = '#475569';
+  const chromeColor = '#e2e8f0';
   const handleGrip = '#10b981';
   const accentDark = '#0f172a';
 
   return (
     <group scale={[scale, scale, scale]}>
-      {/* === BASKET TOP & BOTTOM TUBULAR RIMS === */}
-      {/* Top Rim (Y = 0.92) */}
-      <mesh position={[-0.29, 0.92, -0.02]} castShadow>
-        <boxGeometry args={[0.026, 0.026, 0.86]} />
-        <meshStandardMaterial color={chromeColor} metalness={0.75} roughness={0.22} />
+      {/* === TOP BASKET RIM (Y = 0.92) === */}
+      <mesh position={[-0.29, 0.92, -0.02]}>
+        <boxGeometry args={[0.02, 0.02, 0.86]} />
+        <meshStandardMaterial color={chromeColor} metalness={0.8} roughness={0.2} transparent opacity={0.85} />
       </mesh>
-      <mesh position={[0.29, 0.92, -0.02]} castShadow>
-        <boxGeometry args={[0.026, 0.026, 0.86]} />
-        <meshStandardMaterial color={chromeColor} metalness={0.75} roughness={0.22} />
+      <mesh position={[0.29, 0.92, -0.02]}>
+        <boxGeometry args={[0.02, 0.02, 0.86]} />
+        <meshStandardMaterial color={chromeColor} metalness={0.8} roughness={0.2} transparent opacity={0.85} />
       </mesh>
-      <mesh position={[0, 0.92, -0.44]} castShadow>
-        <boxGeometry args={[0.6, 0.026, 0.026]} />
-        <meshStandardMaterial color={chromeColor} metalness={0.75} roughness={0.22} />
+      <mesh position={[0, 0.92, -0.44]}>
+        <boxGeometry args={[0.6, 0.02, 0.02]} />
+        <meshStandardMaterial color={chromeColor} metalness={0.8} roughness={0.2} transparent opacity={0.85} />
       </mesh>
-      <mesh position={[0, 0.92, 0.4]} castShadow>
-        <boxGeometry args={[0.6, 0.026, 0.026]} />
-        <meshStandardMaterial color={chromeColor} metalness={0.75} roughness={0.22} />
-      </mesh>
-
-      {/* Mid Horizontal Accent Rail (Y = 0.72) */}
-      <mesh position={[-0.28, 0.72, -0.02]}>
-        <boxGeometry args={[0.016, 0.016, 0.84]} />
-        <meshStandardMaterial color={chromeColor} metalness={0.75} roughness={0.25} />
-      </mesh>
-      <mesh position={[0.28, 0.72, -0.02]}>
-        <boxGeometry args={[0.016, 0.016, 0.84]} />
-        <meshStandardMaterial color={chromeColor} metalness={0.75} roughness={0.25} />
-      </mesh>
-      <mesh position={[0, 0.72, -0.43]}>
-        <boxGeometry args={[0.58, 0.016, 0.016]} />
-        <meshStandardMaterial color={chromeColor} metalness={0.75} roughness={0.25} />
+      <mesh position={[0, 0.92, 0.4]}>
+        <boxGeometry args={[0.6, 0.02, 0.02]} />
+        <meshStandardMaterial color={chromeColor} metalness={0.8} roughness={0.2} transparent opacity={0.85} />
       </mesh>
 
-      {/* Vertical Slatted Side Bars (Left & Right) */}
-      {[-0.34, -0.18, -0.02, 0.14, 0.3].map((z) => (
-        <group key={z}>
-          <mesh position={[-0.285, 0.72, z]}>
-            <cylinderGeometry args={[0.008, 0.008, 0.4, 6]} />
-            <meshStandardMaterial color={chromeColor} metalness={0.75} roughness={0.25} />
+      {/* === HORIZONTAL TRANSPARENT WIRE RAILS (Y = 0.78, 0.65, 0.52) === */}
+      {[0.78, 0.65, 0.52].map((y) => (
+        <group key={y}>
+          <mesh position={[-0.285, y, -0.02]}>
+            <boxGeometry args={[0.011, 0.011, 0.84]} />
+            <meshStandardMaterial color={chromeColor} metalness={0.8} roughness={0.22} transparent opacity={0.72} />
           </mesh>
-          <mesh position={[0.285, 0.72, z]}>
-            <cylinderGeometry args={[0.008, 0.008, 0.4, 6]} />
-            <meshStandardMaterial color={chromeColor} metalness={0.75} roughness={0.25} />
+          <mesh position={[0.285, y, -0.02]}>
+            <boxGeometry args={[0.011, 0.011, 0.84]} />
+            <meshStandardMaterial color={chromeColor} metalness={0.8} roughness={0.22} transparent opacity={0.72} />
+          </mesh>
+          <mesh position={[0, y, -0.435]}>
+            <boxGeometry args={[0.58, 0.011, 0.011]} />
+            <meshStandardMaterial color={chromeColor} metalness={0.8} roughness={0.22} transparent opacity={0.72} />
           </mesh>
         </group>
       ))}
 
-      {/* Vertical Slatted Front Bars */}
+      {/* === VERTICAL SLIM WIRE SIDE BARS === */}
+      {[-0.36, -0.22, -0.08, 0.06, 0.2, 0.34].map((z) => (
+        <group key={z}>
+          <mesh position={[-0.285, 0.72, z]}>
+            <cylinderGeometry args={[0.0055, 0.0055, 0.4, 6]} />
+            <meshStandardMaterial color={chromeColor} metalness={0.8} roughness={0.22} transparent opacity={0.65} />
+          </mesh>
+          <mesh position={[0.285, 0.72, z]}>
+            <cylinderGeometry args={[0.0055, 0.0055, 0.4, 6]} />
+            <meshStandardMaterial color={chromeColor} metalness={0.8} roughness={0.22} transparent opacity={0.65} />
+          </mesh>
+        </group>
+      ))}
+
+      {/* === VERTICAL SLIM WIRE FRONT BARS === */}
       {[-0.2, -0.1, 0, 0.1, 0.2].map((x) => (
         <mesh key={x} position={[x, 0.72, -0.435]}>
-          <cylinderGeometry args={[0.008, 0.008, 0.4, 6]} />
-          <meshStandardMaterial color={chromeColor} metalness={0.75} roughness={0.25} />
+          <cylinderGeometry args={[0.0055, 0.0055, 0.4, 6]} />
+          <meshStandardMaterial color={chromeColor} metalness={0.8} roughness={0.22} transparent opacity={0.65} />
         </mesh>
       ))}
 
-      {/* Subtle Semi-Transparent Mesh Side Panels for crisp depth */}
+      {/* === ULTRA-LIGHT TRANSPARENT TINTED GLASS/MESH SHEEN === */}
       <mesh position={[-0.285, 0.72, -0.02]}>
-        <boxGeometry args={[0.006, 0.38, 0.82]} />
-        <meshStandardMaterial color="#94a3b8" transparent opacity={0.18} roughness={0.4} />
+        <boxGeometry args={[0.004, 0.38, 0.82]} />
+        <meshStandardMaterial color="#e0f2fe" transparent opacity={0.08} depthWrite={false} roughness={0.1} />
       </mesh>
       <mesh position={[0.285, 0.72, -0.02]}>
-        <boxGeometry args={[0.006, 0.38, 0.82]} />
-        <meshStandardMaterial color="#94a3b8" transparent opacity={0.18} roughness={0.4} />
+        <boxGeometry args={[0.004, 0.38, 0.82]} />
+        <meshStandardMaterial color="#e0f2fe" transparent opacity={0.08} depthWrite={false} roughness={0.1} />
       </mesh>
       <mesh position={[0, 0.72, -0.435]}>
-        <boxGeometry args={[0.56, 0.38, 0.006]} />
-        <meshStandardMaterial color="#94a3b8" transparent opacity={0.18} roughness={0.4} />
+        <boxGeometry args={[0.56, 0.38, 0.004]} />
+        <meshStandardMaterial color="#e0f2fe" transparent opacity={0.08} depthWrite={false} roughness={0.1} />
       </mesh>
 
-      {/* Solid Basket Bottom Tray */}
-      <mesh position={[0, 0.52, -0.02]} castShadow receiveShadow>
-        <boxGeometry args={[0.56, 0.032, 0.84]} />
-        <meshStandardMaterial color={darkMetal} metalness={0.55} roughness={0.35} />
+      {/* === SEE-THROUGH WIRE BOTTOM GRID (Y = 0.52) === */}
+      {[-0.2, -0.1, 0, 0.1, 0.2].map((x) => (
+        <mesh key={`bt-x-${x}`} position={[x, 0.52, -0.02]}>
+          <boxGeometry args={[0.01, 0.01, 0.82]} />
+          <meshStandardMaterial color={chromeColor} metalness={0.8} roughness={0.25} transparent opacity={0.7} />
+        </mesh>
+      ))}
+      {[-0.32, -0.12, 0.08, 0.28].map((z) => (
+        <mesh key={`bt-z-${z}`} position={[0, 0.52, z]}>
+          <boxGeometry args={[0.56, 0.01, 0.01]} />
+          <meshStandardMaterial color={chromeColor} metalness={0.8} roughness={0.25} transparent opacity={0.7} />
+        </mesh>
+      ))}
+      <mesh position={[0, 0.515, -0.02]}>
+        <boxGeometry args={[0.56, 0.006, 0.82]} />
+        <meshStandardMaterial color="#cbd5e1" transparent opacity={0.14} depthWrite={false} />
       </mesh>
 
-      {/* Inner Fold-out Child Seat / Small-Item Tray near Handle */}
-      <mesh position={[0, 0.76, 0.27]} castShadow>
-        <boxGeometry args={[0.54, 0.022, 0.22]} />
-        <meshStandardMaterial color="#334155" roughness={0.5} />
+      {/* === TRANSPARENT WIRE INNER TRAY NEAR HANDLE === */}
+      <mesh position={[0, 0.76, 0.27]}>
+        <boxGeometry args={[0.54, 0.01, 0.22]} />
+        <meshStandardMaterial color="#cbd5e1" transparent opacity={0.18} depthWrite={false} />
       </mesh>
-      <mesh position={[0, 0.84, 0.16]} rotation={[0.15, 0, 0]}>
-        <boxGeometry args={[0.54, 0.15, 0.018]} />
-        <meshStandardMaterial color="#64748b" metalness={0.5} roughness={0.35} />
+      <mesh position={[0, 0.76, 0.16]}>
+        <boxGeometry args={[0.56, 0.012, 0.012]} />
+        <meshStandardMaterial color={chromeColor} metalness={0.8} roughness={0.22} transparent opacity={0.75} />
       </mesh>
 
-      {/* Emerald Front Bumper Guards */}
-      <mesh position={[0, 0.52, -0.45]}>
-        <boxGeometry args={[0.6, 0.05, 0.035]} />
-        <meshStandardMaterial color={handleGrip} roughness={0.35} />
-      </mesh>
+      {/* === EMERALD CORNER BUMPERS === */}
       <mesh position={[-0.295, 0.92, -0.445]}>
-        <boxGeometry args={[0.045, 0.045, 0.045]} />
-        <meshStandardMaterial color={handleGrip} roughness={0.35} />
+        <boxGeometry args={[0.04, 0.04, 0.04]} />
+        <meshStandardMaterial color={handleGrip} transparent opacity={0.9} roughness={0.35} />
       </mesh>
       <mesh position={[0.295, 0.92, -0.445]}>
-        <boxGeometry args={[0.045, 0.045, 0.045]} />
-        <meshStandardMaterial color={handleGrip} roughness={0.35} />
+        <boxGeometry args={[0.04, 0.04, 0.04]} />
+        <meshStandardMaterial color={handleGrip} transparent opacity={0.9} roughness={0.35} />
       </mesh>
 
-      {/* === LOWER CHASSIS & FRAME === */}
-      <mesh position={[-0.25, 0.17, -0.02]} castShadow>
-        <boxGeometry args={[0.032, 0.032, 0.78]} />
-        <meshStandardMaterial color={chromeColor} metalness={0.75} roughness={0.25} />
+      {/* === SLIM LOWER CHASSIS FRAME === */}
+      <mesh position={[-0.25, 0.17, -0.02]}>
+        <boxGeometry args={[0.024, 0.024, 0.78]} />
+        <meshStandardMaterial color={chromeColor} metalness={0.8} roughness={0.25} transparent opacity={0.85} />
       </mesh>
-      <mesh position={[0.25, 0.17, -0.02]} castShadow>
-        <boxGeometry args={[0.032, 0.032, 0.78]} />
-        <meshStandardMaterial color={chromeColor} metalness={0.75} roughness={0.25} />
+      <mesh position={[0.25, 0.17, -0.02]}>
+        <boxGeometry args={[0.024, 0.024, 0.78]} />
+        <meshStandardMaterial color={chromeColor} metalness={0.8} roughness={0.25} transparent opacity={0.85} />
       </mesh>
       <mesh position={[0, 0.17, -0.39]}>
-        <boxGeometry args={[0.53, 0.032, 0.032]} />
-        <meshStandardMaterial color={chromeColor} metalness={0.75} roughness={0.25} />
-      </mesh>
-      {/* Lower Wire Shelf */}
-      <mesh position={[0, 0.18, -0.02]} receiveShadow>
-        <boxGeometry args={[0.46, 0.015, 0.68]} />
-        <meshStandardMaterial color="#64748b" metalness={0.5} roughness={0.45} />
+        <boxGeometry args={[0.52, 0.024, 0.024]} />
+        <meshStandardMaterial color={chromeColor} metalness={0.8} roughness={0.25} transparent opacity={0.85} />
       </mesh>
 
-      {/* Rear Angled Support Columns (connecting chassis -> basket -> handle) */}
-      <mesh position={[-0.28, 0.58, 0.41]} rotation={[0.14, 0, 0]} castShadow>
-        <cylinderGeometry args={[0.018, 0.02, 0.84, 10]} />
-        <meshStandardMaterial color={chromeColor} metalness={0.75} roughness={0.22} />
+      {/* === REAR ANGLED SUPPORT COLUMNS === */}
+      <mesh position={[-0.28, 0.58, 0.41]} rotation={[0.14, 0, 0]}>
+        <cylinderGeometry args={[0.015, 0.017, 0.84, 10]} />
+        <meshStandardMaterial color={chromeColor} metalness={0.8} roughness={0.22} transparent opacity={0.85} />
       </mesh>
-      <mesh position={[0.28, 0.58, 0.41]} rotation={[0.14, 0, 0]} castShadow>
-        <cylinderGeometry args={[0.018, 0.02, 0.84, 10]} />
-        <meshStandardMaterial color={chromeColor} metalness={0.75} roughness={0.22} />
+      <mesh position={[0.28, 0.58, 0.41]} rotation={[0.14, 0, 0]}>
+        <cylinderGeometry args={[0.015, 0.017, 0.84, 10]} />
+        <meshStandardMaterial color={chromeColor} metalness={0.8} roughness={0.22} transparent opacity={0.85} />
       </mesh>
 
       {/* === ERGONOMIC PUSH HANDLE BAR (Y = 0.98, Z = +0.46) === */}
-      <mesh position={[0, 0.98, 0.46]} rotation={[0, 0, Math.PI / 2]} castShadow>
-        <cylinderGeometry args={[0.025, 0.025, 0.62, 14]} />
+      <mesh position={[0, 0.98, 0.46]} rotation={[0, 0, Math.PI / 2]}>
+        <cylinderGeometry args={[0.024, 0.024, 0.62, 14]} />
         <meshStandardMaterial color={handleGrip} roughness={0.35} />
       </mesh>
-      {/* Handle End Caps */}
       <mesh position={[-0.31, 0.98, 0.46]}>
-        <sphereGeometry args={[0.028, 10, 10]} />
+        <sphereGeometry args={[0.026, 10, 10]} />
         <meshStandardMaterial color={accentDark} roughness={0.5} />
       </mesh>
       <mesh position={[0.31, 0.98, 0.46]}>
-        <sphereGeometry args={[0.028, 10, 10]} />
+        <sphereGeometry args={[0.026, 10, 10]} />
         <meshStandardMaterial color={accentDark} roughness={0.5} />
       </mesh>
-      {/* Center Handle Brand Cap */}
       <mesh position={[0, 0.985, 0.46]}>
-        <boxGeometry args={[0.14, 0.042, 0.048]} />
+        <boxGeometry args={[0.13, 0.038, 0.044]} />
         <meshStandardMaterial color={accentDark} roughness={0.4} />
       </mesh>
 
@@ -175,19 +178,16 @@ export function ShoppingCartMesh({ scale = 1 }: ShoppingCartMeshProps) {
         [0.24, 0.075, 0.34],
       ].map((pos, idx) => (
         <group key={idx} position={pos as [number, number, number]}>
-          {/* Wheel Fork */}
           <mesh position={[0, 0.055, 0]}>
-            <boxGeometry args={[0.05, 0.06, 0.035]} />
-            <meshStandardMaterial color={chromeColor} metalness={0.7} roughness={0.3} />
+            <boxGeometry args={[0.045, 0.06, 0.032]} />
+            <meshStandardMaterial color={chromeColor} metalness={0.75} roughness={0.28} />
           </mesh>
-          {/* Rubber Tire */}
-          <mesh rotation={[0, 0, Math.PI / 2]} castShadow>
+          <mesh rotation={[0, 0, Math.PI / 2]}>
             <cylinderGeometry args={[0.072, 0.072, 0.038, 14]} />
             <meshStandardMaterial color={accentDark} roughness={0.8} />
           </mesh>
-          {/* Hubcap */}
           <mesh rotation={[0, 0, Math.PI / 2]}>
-            <cylinderGeometry args={[0.034, 0.034, 0.042, 10]} />
+            <cylinderGeometry args={[0.032, 0.032, 0.042, 10]} />
             <meshStandardMaterial color={handleGrip} roughness={0.4} />
           </mesh>
         </group>
