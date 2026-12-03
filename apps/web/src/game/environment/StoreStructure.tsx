@@ -130,9 +130,9 @@ export function StoreStructure({ playerPositionRef }: StoreStructureProps) {
         shadow-bias={-0.0005}
       />
 
-      {/* Main Indoor Floor + Exterior Welcome Plaza */}
+      {/* Main Indoor Floor + Extended Ground Collider covering Sidewalk & Road */}
       <RigidBody type="fixed" colliders={false} friction={1}>
-        <CuboidCollider args={[width / 2, 0.25, (depth + 12) / 2]} position={[0, -0.25, 3]} />
+        <CuboidCollider args={[48, 0.25, 38]} position={[0, -0.25, 12]} />
         {/* Store interior tiled floor */}
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
           <planeGeometry args={[width, depth]} />
@@ -142,12 +142,6 @@ export function StoreStructure({ playerPositionRef }: StoreStructureProps) {
             roughness={0.65}
             metalness={0.05}
           />
-        </mesh>
-
-        {/* Exterior entrance sidewalk / welcome plaza */}
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, halfDepth + 5]} receiveShadow>
-          <planeGeometry args={[width + 8, 10]} />
-          <meshStandardMaterial color="#cbd5e1" roughness={0.9} />
         </mesh>
 
         {/* Entrance welcome mat */}
@@ -243,28 +237,6 @@ export function StoreStructure({ playerPositionRef }: StoreStructureProps) {
           <meshStandardMaterial color="#0f172a" roughness={0.5} />
         </mesh>
       </RigidBody>
-
-      {/* Entrance Exterior Canopy & Brand Sign */}
-      <group position={[0, 4.4, halfDepth + 1.2]}>
-        <mesh castShadow>
-          <boxGeometry args={[12, 1.3, 2.2]} />
-          <meshStandardMaterial color="#0f172a" roughness={0.4} />
-        </mesh>
-        <mesh position={[0, -0.68, 0]}>
-          <boxGeometry args={[12.1, 0.12, 2.25]} />
-          <meshStandardMaterial color="#10b981" emissive="#10b981" emissiveIntensity={0.6} />
-        </mesh>
-        <Text
-          position={[0, 0.05, 1.15]}
-          fontSize={0.62}
-          color="#ffffff"
-          anchorX="center"
-          anchorY="middle"
-          fontWeight={700}
-        >
-          OLIVOMART
-        </Text>
-      </group>
 
       {/* Automatic Sliding Glass Entrance Doors */}
       <group position={[0, 1.7, halfDepth]}>

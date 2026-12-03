@@ -229,27 +229,38 @@ export function PromoAndCheckout({ playerPositionRef }: PromoAndCheckoutProps) {
           />
         </mesh>
 
-        <Text
-          position={[0, 1.75, 0]}
-          rotation={[0, Math.PI, 0]}
-          fontSize={0.26}
-          color="#0f172a"
-          anchorX="center"
-          anchorY="middle"
-          fontWeight={700}
-        >
-          CARTS & BASKETS
-        </Text>
-        <Text
-          position={[0, 1.75, 0.02]}
-          fontSize={0.26}
-          color="#0f172a"
-          anchorX="center"
-          anchorY="middle"
-          fontWeight={700}
-        >
-          CARTS & BASKETS
-        </Text>
+        {/* Clean Double-Sided Signboard Plaque above Carts & Baskets */}
+        <group position={[0, 1.85, 0]}>
+          <mesh castShadow>
+            <boxGeometry args={[2.9, 0.5, 0.1]} />
+            <meshStandardMaterial color="#0f172a" roughness={0.45} />
+          </mesh>
+          <mesh position={[0, 0.25, 0]}>
+            <boxGeometry args={[2.92, 0.06, 0.11]} />
+            <meshStandardMaterial color="#10b981" emissive="#10b981" emissiveIntensity={0.45} />
+          </mesh>
+          <Text
+            position={[0, 0, -0.06]}
+            rotation={[0, Math.PI, 0]}
+            fontSize={0.22}
+            color="#ffffff"
+            anchorX="center"
+            anchorY="middle"
+            fontWeight={700}
+          >
+            CARTS & BASKETS
+          </Text>
+          <Text
+            position={[0, 0, 0.06]}
+            fontSize={0.22}
+            color="#ffffff"
+            anchorX="center"
+            anchorY="middle"
+            fontWeight={700}
+          >
+            CARTS & BASKETS
+          </Text>
+        </group>
       </group>
 
       {/* Cashier & Checkout Lanes */}

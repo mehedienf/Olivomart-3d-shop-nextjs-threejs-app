@@ -36,7 +36,7 @@ export const STORE_DIMENSIONS = {
   halfDepth: 24,
   entranceOpeningHalfWidth: 3.2,
   entranceDoorHeight: 3.4,
-  playerSpawn: [0, 0.05, 26.2] as [number, number, number],
+  playerSpawn: [0, 0.05, 34.0] as [number, number, number],
 };
 
 /**

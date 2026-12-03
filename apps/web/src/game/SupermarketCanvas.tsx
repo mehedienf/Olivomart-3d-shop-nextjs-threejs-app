@@ -22,7 +22,7 @@ export function SupermarketCanvas() {
       <Canvas
         shadows={preset.shadows}
         dpr={preset.dpr}
-        camera={{ fov: 60, near: 0.1, far: 140, position: [0, 3, 30] }}
+        camera={{ fov: 60, near: 0.1, far: 160, position: [0, 3.6, 40.5] }}
         gl={{
           antialias: preset.antialias,
           powerPreference: 'high-performance',

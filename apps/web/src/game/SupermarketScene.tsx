@@ -5,6 +5,7 @@ import { Physics } from '@react-three/rapier';
 import * as THREE from 'three';
 import { SHELF_PLACEMENTS, STORE_DIMENSIONS } from './config/supermarketLayout';
 import { StoreStructure } from './environment/StoreStructure';
+import { StoreExterior } from './environment/StoreExterior';
 import { ShelfUnit } from './environment/ShelfUnit';
 import { PromoAndCheckout } from './environment/PromoAndCheckout';
 import { PlayerController } from './player/PlayerController';
@@ -25,6 +26,7 @@ export function SupermarketScene() {
       <Suspense fallback={null}>
         <Physics gravity={[0, -20, 0]} timeStep={1 / 60}>
           <StoreStructure playerPositionRef={playerPositionRef} />
+          <StoreExterior />
 
           {SHELF_PLACEMENTS.map((shelf) => (
             <ShelfUnit key={shelf.id} shelf={shelf} />
