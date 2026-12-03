@@ -1,6 +1,8 @@
 'use client';
 
+import { useState } from 'react';
 import {
+  ArrowLeft,
   Camera,
   Eye,
   Keyboard,
@@ -12,6 +14,7 @@ import {
   ShoppingCart,
   Sparkles,
   User,
+  X,
 } from 'lucide-react';
 import { useGameStore } from '@/stores/useGameStore';
 import type { GraphicsQuality } from '@3dshop/shared';
@@ -32,8 +35,15 @@ export function GameHud() {
   const currentZone = useGameStore((s) => s.currentZone);
   const selectedCharacter = useGameStore((s) => s.selectedCharacter);
   const returnToMenu = useGameStore((s) => s.returnToMenu);
+  const [dismissedBasketTip, setDismissedBasketTip] = useState(false);
 
   if (!hasStarted) return null;
+
+  const showEntranceBasketTip =
+    currentZone?.id === 'entrance' &&
+    carryMode === 'none' &&
+    !activePrompt &&
+    !dismissedBasketTip;
 
   return (
     <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between p-4 sm:p-6">
@@ -141,6 +151,41 @@ export function GameHud() {
       {cameraMode === 'first_person' ? (
         <div className="pointer-events-none fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
           <div className="h-2.5 w-2.5 rounded-full border-2 border-white/90 bg-emerald-400/60 shadow-[0_0_8px_rgba(16,185,129,0.8)]" />
+        </div>
+      ) : null}
+
+      {/* Entrance Welcome Guidance Toast (appears immediately upon entering the store) */}
+      {showEntranceBasketTip ? (
+        <div
+          data-testid="entrance-basket-tip"
+          className="pointer-events-none fixed bottom-28 left-1/2 z-20 -translate-x-1/2"
+        >
+          <div className="pointer-events-auto flex items-center gap-3.5 rounded-2xl border border-emerald-400/45 bg-slate-950/90 px-4 py-3 text-white shadow-2xl shadow-emerald-950/60 backdrop-blur-md">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-400">
+              <ArrowLeft className="h-5 w-5 animate-pulse" />
+            </div>
+            <div className="pr-1">
+              <div className="flex items-center gap-1.5 text-sm font-bold text-white">
+                <ShoppingBasket className="h-4 w-4 text-emerald-400" />
+                <span>Pick a Basket or Cart from your left</span>
+              </div>
+              <p className="mt-0.5 text-xs text-slate-300">
+                Head to <strong className="text-emerald-300">CARTS &amp; BASKETS</strong> on the
+                left side and press{' '}
+                <kbd className="rounded bg-white/15 px-1.5 py-0.5 font-mono text-[11px] text-white">
+                  E
+                </kbd>
+              </p>
+            </div>
+            <button
+              type="button"
+              aria-label="Dismiss tip"
+              onClick={() => setDismissedBasketTip(true)}
+              className="rounded-lg p-1 text-slate-400 transition hover:bg-white/10 hover:text-white"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
         </div>
       ) : null}
 
