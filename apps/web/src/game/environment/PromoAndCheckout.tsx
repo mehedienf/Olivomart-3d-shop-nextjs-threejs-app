@@ -1,0 +1,298 @@
+'use client';
+
+import { useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
+import { RigidBody, CuboidCollider, CylinderCollider } from '@react-three/rapier';
+import { Text } from '@react-three/drei';
+import * as THREE from 'three';
+import {
+  CHECKOUT_LANES,
+  PROMO_DISPLAYS,
+} from '../config/supermarketLayout';
+import { useGameStore } from '@/stores/useGameStore';
+import { ShoppingBasketMesh } from './ShoppingBasketMesh';
+import { ShoppingCartMesh } from './ShoppingCartMesh';
+
+const CART_BASKET_BAY_POS: [number, number, number] = [-15.5, 0, 19.2];
+const CART_ZONE_WORLD: [number, number] = [-16.2, 20.6];
+const BASKET_ZONE_WORLD: [number, number] = [-13.75, 20.6];
+const BAY_INTERACTION_RADIUS = 3.2;
+
+interface PromoAndCheckoutProps {
+  playerPositionRef: React.MutableRefObject<THREE.Vector3>;
+}
+
+/**
+ * Stylized Promotional Islands, Interactive Shopping Cart & Basket Bay, and Cashier Checkout Counters.
+ */
+export function PromoAndCheckout({ playerPositionRef }: PromoAndCheckoutProps) {
+  const cartRingRef = useRef<THREE.Mesh>(null);
+  const basketRingRef = useRef<THREE.Mesh>(null);
+  const carryMode = useGameStore((s) => s.carryMode);
+  const hasStarted = useGameStore((s) => s.hasStarted);
+
+  useFrame((state) => {
+    const playerPos = playerPositionRef.current;
+    const distToCarts = Math.hypot(
+      playerPos.x - CART_ZONE_WORLD[0],
+      playerPos.z - CART_ZONE_WORLD[1],
+    );
+    const distToBaskets = Math.hypot(
+      playerPos.x - BASKET_ZONE_WORLD[0],
+      playerPos.z - BASKET_ZONE_WORLD[1],
+    );
+
+    const nearCarts = hasStarted && distToCarts <= BAY_INTERACTION_RADIUS;
+    const nearBaskets = hasStarted && distToBaskets <= BAY_INTERACTION_RADIUS;
+    const inBayRange = nearCarts || nearBaskets;
+
+    const pulse = 1 + Math.sin(state.clock.elapsedTime * 3.5) * 0.04;
+    if (cartRingRef.current) {
+      cartRingRef.current.scale.set(pulse, pulse, 1);
+      const mat = cartRingRef.current.material as THREE.MeshStandardMaterial;
+      mat.opacity = nearCarts && distToCarts <= distToBaskets ? 0.85 : 0.28;
+    }
+    if (basketRingRef.current) {
+      basketRingRef.current.scale.set(pulse, pulse, 1);
+      const mat = basketRingRef.current.material as THREE.MeshStandardMaterial;
+      mat.opacity = nearBaskets && distToBaskets < distToCarts ? 0.85 : 0.28;
+    }
+
+    const store = useGameStore.getState();
+    if (inBayRange) {
+      if (store.carryMode !== 'none') {
+        store.setActivePrompt({
+          id: 'return_carrier',
+          label:
+            store.carryMode === 'cart'
+              ? 'Return Shopping Cart'
+              : 'Return Shopping Basket',
+          keyHint: 'E',
+        });
+      } else if (distToCarts <= distToBaskets) {
+        store.setActivePrompt({
+          id: 'pick_cart',
+          label: 'Take Shopping Cart',
+          keyHint: 'E',
+        });
+      } else {
+        store.setActivePrompt({
+          id: 'pick_basket',
+          label: 'Pick up Shopping Basket',
+          keyHint: 'E',
+        });
+      }
+    } else if (
+      store.activePrompt?.id === 'pick_cart' ||
+      store.activePrompt?.id === 'pick_basket' ||
+      store.activePrompt?.id === 'return_carrier'
+    ) {
+      store.setActivePrompt(null);
+    }
+  });
+
+  const parkedCartOffsets =
+    carryMode === 'cart' ? [-1.65, -0.55] : [-1.65, -0.55, 0.55];
+  const basketStackCount = carryMode === 'basket' ? 3 : 4;
+  return (
+    <group>
+      {/* Promotional Display Islands */}
+      {PROMO_DISPLAYS.map((promo) => (
+        <RigidBody key={promo.id} type="fixed" colliders={false} position={promo.position}>
+          <CylinderCollider args={[0.7, promo.radius]} position={[0, 0.7, 0]} />
+          {/* Tier 1 Base */}
+          <mesh position={[0, 0.35, 0]} castShadow receiveShadow>
+            <cylinderGeometry args={[promo.radius, promo.radius + 0.12, 0.7, 16]} />
+            <meshStandardMaterial color="#1e293b" roughness={0.5} />
+          </mesh>
+          {/* Tier 1 Accent Ring */}
+          <mesh position={[0, 0.71, 0]}>
+            <cylinderGeometry args={[promo.radius + 0.02, promo.radius + 0.02, 0.06, 16]} />
+            <meshStandardMaterial color={promo.accentColor} emissive={promo.accentColor} emissiveIntensity={0.35} />
+          </mesh>
+          {/* Tier 2 Upper Pedestal */}
+          <mesh position={[0, 0.95, 0]} castShadow receiveShadow>
+            <cylinderGeometry args={[promo.radius * 0.58, promo.radius * 0.65, 0.5, 16]} />
+            <meshStandardMaterial color="#f8fafc" roughness={0.4} />
+          </mesh>
+          {/* Promo Display Boxes */}
+          {[0, 1, 2, 3, 4, 5].map((i) => {
+            const angle = (i / 6) * Math.PI * 2;
+            const r = promo.radius * 0.78;
+            return (
+              <mesh
+                key={i}
+                position={[Math.cos(angle) * r, 0.88, Math.sin(angle) * r]}
+                rotation={[0, -angle, 0]}
+                castShadow
+              >
+                <boxGeometry args={[0.32, 0.32, 0.32]} />
+                <meshStandardMaterial color={i % 2 === 0 ? promo.accentColor : '#38bdf8'} roughness={0.4} />
+              </mesh>
+            );
+          })}
+          {/* Floating Promo Signpost */}
+          <mesh position={[0, 1.8, 0]}>
+            <cylinderGeometry args={[0.04, 0.04, 1.3, 8]} />
+            <meshStandardMaterial color="#64748b" metalness={0.6} />
+          </mesh>
+          <mesh position={[0, 2.55, 0]} castShadow>
+            <boxGeometry args={[1.9, 0.55, 0.12]} />
+            <meshStandardMaterial color={promo.accentColor} />
+          </mesh>
+          <Text position={[0, 2.55, 0.08]} fontSize={0.22} color="#ffffff" anchorX="center" anchorY="middle" fontWeight={700}>
+            {promo.title}
+          </Text>
+          <Text
+            position={[0, 2.55, -0.08]}
+            rotation={[0, Math.PI, 0]}
+            fontSize={0.22}
+            color="#ffffff"
+            anchorX="center"
+            anchorY="middle"
+            fontWeight={700}
+          >
+            {promo.title}
+          </Text>
+        </RigidBody>
+      ))}
+
+      {/* Shopping Cart & Basket Corral near Entrance Left */}
+      <group position={CART_BASKET_BAY_POS}>
+        <RigidBody type="fixed" colliders={false}>
+          <CuboidCollider args={[2.5, 0.6, 1.4]} position={[0, 0.6, 0]} />
+          {/* Cart bay rails */}
+          <mesh position={[0, 0.04, 0]} receiveShadow>
+            <boxGeometry args={[5.0, 0.08, 2.8]} />
+            <meshStandardMaterial color="#cbd5e1" roughness={0.7} />
+          </mesh>
+          {/* Parked Stylized Wheeled Shopping Carts */}
+          {parkedCartOffsets.map((cx) => (
+            <group key={cx} position={[cx, 0, 0]}>
+              <ShoppingCartMesh />
+            </group>
+          ))}
+        </RigidBody>
+
+        {/* Interactive Stack of Shopping Baskets on Right Side of the Bay */}
+        <group position={[1.75, 0.08, 0.1]}>
+          {Array.from({ length: basketStackCount }).map((_, idx) => (
+            <group key={idx} position={[0, idx * 0.11, 0]}>
+              <ShoppingBasketMesh handlesUp={false} scale={1.08} />
+            </group>
+          ))}
+        </group>
+
+        {/* Subtle Proximity Pickup Ring for Carts (Left/Center) */}
+        <mesh
+          ref={cartRingRef}
+          rotation={[-Math.PI / 2, 0, 0]}
+          position={[-0.6, 0.015, 1.55]}
+        >
+          <ringGeometry args={[0.72, 0.85, 32]} />
+          <meshStandardMaterial
+            color="#38bdf8"
+            emissive="#38bdf8"
+            emissiveIntensity={0.55}
+            transparent
+            opacity={0.28}
+          />
+        </mesh>
+
+        {/* Subtle Proximity Pickup Ring for Baskets (Right) */}
+        <mesh
+          ref={basketRingRef}
+          rotation={[-Math.PI / 2, 0, 0]}
+          position={[1.75, 0.015, 1.55]}
+        >
+          <ringGeometry args={[0.68, 0.8, 32]} />
+          <meshStandardMaterial
+            color="#10b981"
+            emissive="#10b981"
+            emissiveIntensity={0.6}
+            transparent
+            opacity={0.28}
+          />
+        </mesh>
+
+        <Text position={[0, 1.75, 0]} fontSize={0.26} color="#0f172a" anchorX="center" anchorY="middle" fontWeight={700}>
+          CARTS & BASKETS
+        </Text>
+      </group>
+
+      {/* Cashier & Checkout Lanes */}
+      {CHECKOUT_LANES.map((lane) => (
+        <group key={lane.id} position={lane.position}>
+          <RigidBody type="fixed" colliders={false}>
+            <CuboidCollider args={[0.75, 0.55, 2.2]} position={[0, 0.55, 0]} />
+            {/* Main Counter Body */}
+            <mesh position={[0, 0.46, 0]} castShadow receiveShadow>
+              <boxGeometry args={[1.3, 0.92, 4.2]} />
+              <meshStandardMaterial color="#1e293b" roughness={0.5} />
+            </mesh>
+            {/* Conveyor Belt */}
+            <mesh position={[0, 0.94, -0.3]} receiveShadow>
+              <boxGeometry args={[0.75, 0.05, 2.8]} />
+              <meshStandardMaterial color="#0f172a" roughness={0.85} />
+            </mesh>
+            {/* Accent Trim */}
+            <mesh position={[-0.66, 0.84, 0]}>
+              <boxGeometry args={[0.04, 0.1, 4.22]} />
+              <meshStandardMaterial color="#14b8a6" emissive="#14b8a6" emissiveIntensity={0.35} />
+            </mesh>
+            {/* POS Monitor */}
+            <mesh position={[0.2, 1.25, 0.9]} rotation={[0, -0.4, 0]} castShadow>
+              <boxGeometry args={[0.42, 0.3, 0.06]} />
+              <meshStandardMaterial color="#020617" />
+            </mesh>
+            <mesh position={[0.2, 1.25, 0.86]} rotation={[0, -0.4, 0]}>
+              <planeGeometry args={[0.36, 0.24]} />
+              <meshStandardMaterial color="#38bdf8" emissive="#38bdf8" emissiveIntensity={0.6} />
+            </mesh>
+            {/* Lane Number Pole & Light */}
+            <mesh position={[-0.45, 1.75, -1.8]}>
+              <cylinderGeometry args={[0.04, 0.04, 1.7, 8]} />
+              <meshStandardMaterial color="#94a3b8" metalness={0.6} />
+            </mesh>
+            <mesh position={[-0.45, 2.7, -1.8]}>
+              <boxGeometry args={[0.6, 0.45, 0.25]} />
+              <meshStandardMaterial
+                color={lane.hasCashier ? '#10b981' : '#64748b'}
+                emissive={lane.hasCashier ? '#10b981' : '#000000'}
+                emissiveIntensity={0.4}
+              />
+            </mesh>
+            <Text position={[-0.45, 2.7, -1.94]} rotation={[0, Math.PI, 0]} fontSize={0.26} color="#ffffff" anchorX="center" anchorY="middle" fontWeight={700}>
+              {String(lane.laneNumber)}
+            </Text>
+          </RigidBody>
+
+          {/* Stylized Cashier NPC behind Lane 1 */}
+          {lane.hasCashier ? (
+            <group position={[1.15, 0, 0.6]} rotation={[0, -Math.PI / 2, 0]}>
+              {/* Torso */}
+              <mesh position={[0, 1.05, 0]} castShadow>
+                <capsuleGeometry args={[0.22, 0.45, 8, 12]} />
+                <meshStandardMaterial color="#0d9488" roughness={0.6} />
+              </mesh>
+              {/* Head */}
+              <mesh position={[0, 1.62, 0]} castShadow>
+                <sphereGeometry args={[0.19, 14, 14]} />
+                <meshStandardMaterial color="#fed7aa" roughness={0.6} />
+              </mesh>
+              {/* Visor / Cap */}
+              <mesh position={[0, 1.76, 0.04]}>
+                <cylinderGeometry args={[0.2, 0.2, 0.1, 14]} />
+                <meshStandardMaterial color="#115e59" />
+              </mesh>
+              {/* Floating Cashier Label */}
+              <Text position={[0, 2.15, 0]} fontSize={0.22} color="#14b8a6" anchorX="center" anchorY="middle" fontWeight={700}>
+                CASHIER
+              </Text>
+            </group>
+          ) : null}
+        </group>
+      ))}
+    </group>
+  );
+}

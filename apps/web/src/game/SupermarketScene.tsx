@@ -1,0 +1,39 @@
+'use client';
+
+import { Suspense, useRef } from 'react';
+import { Physics } from '@react-three/rapier';
+import * as THREE from 'three';
+import { SHELF_PLACEMENTS, STORE_DIMENSIONS } from './config/supermarketLayout';
+import { StoreStructure } from './environment/StoreStructure';
+import { ShelfUnit } from './environment/ShelfUnit';
+import { PromoAndCheckout } from './environment/PromoAndCheckout';
+import { PlayerController } from './player/PlayerController';
+
+/**
+ * Top-level 3D Supermarket World composition inside R3F <Canvas>.
+ */
+export function SupermarketScene() {
+  const playerPositionRef = useRef(
+    new THREE.Vector3(...STORE_DIMENSIONS.playerSpawn),
+  );
+
+  return (
+    <>
+      <color attach="background" args={['#dbeafe']} />
+      <fog attach="fog" args={['#dbeafe', 42, 95]} />
+
+      <Suspense fallback={null}>
+        <Physics gravity={[0, -20, 0]} timeStep={1 / 60}>
+          <StoreStructure playerPositionRef={playerPositionRef} />
+
+          {SHELF_PLACEMENTS.map((shelf) => (
+            <ShelfUnit key={shelf.id} shelf={shelf} />
+          ))}
+
+          <PromoAndCheckout playerPositionRef={playerPositionRef} />
+          <PlayerController playerPositionRef={playerPositionRef} />
+        </Physics>
+      </Suspense>
+    </>
+  );
+}

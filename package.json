@@ -1,0 +1,19 @@
+{
+  "name": "3dshop-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "3D Virtual Supermarket E-commerce Platform",
+  "scripts": {
+    "dev": "pnpm --filter @3dshop/web dev",
+    "dev:api": "pnpm --filter @3dshop/api dev",
+    "seed:api": "pnpm --filter @3dshop/api seed",
+    "build": "pnpm --filter @3dshop/shared build && pnpm --filter @3dshop/api build && pnpm --filter @3dshop/web build",
+    "typecheck": "pnpm --filter @3dshop/shared build && pnpm -r typecheck",
+    "lint": "pnpm -r lint",
+    "test": "pnpm -r test"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  }
+}

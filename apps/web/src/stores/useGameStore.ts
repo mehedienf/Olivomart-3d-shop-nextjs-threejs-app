@@ -1,0 +1,87 @@
+import { create } from 'zustand';
+import type {
+  CameraMode,
+  CharacterGender,
+  GraphicsQuality,
+  SupermarketZoneMeta,
+} from '@3dshop/shared';
+
+export type CarryMode = 'none' | 'basket' | 'cart';
+
+export interface InteractionPrompt {
+  id: 'pick_cart' | 'pick_basket' | 'return_carrier';
+  label: string;
+  keyHint: string;
+}
+
+export interface GameState {
+  hasStarted: boolean;
+  selectedCharacter: CharacterGender;
+  cameraMode: CameraMode;
+  graphicsQuality: GraphicsQuality;
+  isPointerLocked: boolean;
+  isRunning: boolean;
+  carryMode: CarryMode;
+  activePrompt: InteractionPrompt | null;
+  currentZone: SupermarketZoneMeta | null;
+  thirdPersonDistance: number;
+  startExperience: () => void;
+  returnToMenu: () => void;
+  setSelectedCharacter: (character: CharacterGender) => void;
+  setCameraMode: (mode: CameraMode) => void;
+  toggleCameraMode: () => void;
+  setGraphicsQuality: (quality: GraphicsQuality) => void;
+  setPointerLocked: (locked: boolean) => void;
+  setIsRunning: (running: boolean) => void;
+  setCarryMode: (mode: CarryMode) => void;
+  setActivePrompt: (prompt: InteractionPrompt | null) => void;
+  setCurrentZone: (zone: SupermarketZoneMeta | null) => void;
+  adjustThirdPersonDistance: (delta: number) => void;
+}
+
+export const useGameStore = create<GameState>((set) => ({
+  hasStarted: false,
+  selectedCharacter: 'female',
+  cameraMode: 'third_person',
+  graphicsQuality: 'medium',
+  isPointerLocked: false,
+  isRunning: false,
+  carryMode: 'none',
+  activePrompt: null,
+  currentZone: null,
+  thirdPersonDistance: 3.8,
+
+  startExperience: () => set({ hasStarted: true }),
+  returnToMenu: () => set({ hasStarted: false, isPointerLocked: false }),
+  setSelectedCharacter: (selectedCharacter) => set({ selectedCharacter }),
+  setCameraMode: (cameraMode) => set({ cameraMode }),
+  toggleCameraMode: () =>
+    set((state) => ({
+      cameraMode: state.cameraMode === 'third_person' ? 'first_person' : 'third_person',
+    })),
+  setGraphicsQuality: (graphicsQuality) => set({ graphicsQuality }),
+  setPointerLocked: (isPointerLocked) => set({ isPointerLocked }),
+  setIsRunning: (isRunning) => set({ isRunning }),
+  setCarryMode: (carryMode) => set({ carryMode }),
+  setActivePrompt: (activePrompt) =>
+    set((state) => {
+      if (
+        state.activePrompt?.id === activePrompt?.id &&
+        state.activePrompt?.label === activePrompt?.label
+      ) {
+        return state;
+      }
+      return { activePrompt };
+    }),
+  setCurrentZone: (currentZone) =>
+    set((state) => {
+      if (state.currentZone?.id === currentZone?.id) {
+        return state;
+      }
+      return { currentZone };
+    }),
+  adjustThirdPersonDistance: (delta) =>
+    set((state) => ({
+      thirdPersonDistance: Math.min(6.2, Math.max(2.0, state.thirdPersonDistance + delta)),
+    })),
+}));

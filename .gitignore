@@ -1,0 +1,22 @@
+# Dependencies & builds
+node_modules/
+.pnpm-store/
+.next/
+dist/
+build/
+out/
+
+# Env files
+.env
+.env.local
+.env.*.local
+atlas-credentials.env
+
+# Logs & OS
+*.log
+.DS_Store
+
+# Testing
+coverage/
+playwright-report/
+test-results/
