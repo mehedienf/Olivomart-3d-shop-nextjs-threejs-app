@@ -4,7 +4,6 @@ import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { ShoppingBasketMesh } from '../environment/ShoppingBasketMesh';
-import { ShoppingCartMesh } from '../environment/ShoppingCartMesh';
 import type { CarryMode } from '@/stores/useGameStore';
 
 interface StylizedMaleCharacterProps {
@@ -83,8 +82,8 @@ export function StylizedMaleCharacter({
 
     if (leftArmRef.current && rightArmRef.current) {
       if (pushingCart) {
-        leftArmRef.current.rotation.x = 0.68;
-        rightArmRef.current.rotation.x = 0.68;
+        leftArmRef.current.rotation.x = 0.72;
+        rightArmRef.current.rotation.x = 0.72;
         rightArmRef.current.rotation.z = 0;
       } else {
         leftArmRef.current.rotation.x = armSwing;
@@ -94,8 +93,8 @@ export function StylizedMaleCharacter({
     }
     if (leftForearmRef.current && rightForearmRef.current) {
       if (pushingCart) {
-        leftForearmRef.current.rotation.x = 0.42;
-        rightForearmRef.current.rotation.x = 0.42;
+        leftForearmRef.current.rotation.x = 0.24;
+        rightForearmRef.current.rotation.x = 0.24;
       } else {
         const baseElbow = isRunning ? 0.72 : isMoving ? 0.28 : 0.08;
         leftForearmRef.current.rotation.x = Math.max(0.05, baseElbow + Math.max(0, armSwing) * 0.55);
@@ -295,13 +294,6 @@ export function StylizedMaleCharacter({
           </group>
         </group>
       </group>
-
-      {/* Wheeled Shopping Cart pushed in front of character */}
-      {carryMode === 'cart' ? (
-        <group position={[0, 0, -0.84]}>
-          <ShoppingCartMesh scale={0.96} />
-        </group>
-      ) : null}
 
       {/* Left Leg (Hip at Y=0.80) */}
       <group ref={leftLegRef} position={[-0.11, 0.8, 0]}>

@@ -264,17 +264,18 @@ export function PlayerController({ playerPositionRef }: PlayerControllerProps) {
       store.setIsRunning(runningNow);
     }
 
-    // Rotate character mesh smoothly toward movement vector in 3P, or camera yaw in 1P
+    // In First-Person, keep avatar & pushed cart aligned with camera yaw;
+    // in Third-Person, rotate smoothly toward movement direction.
     if (avatarGroupRef.current) {
-      if (desired.isMoving) {
+      if (store.cameraMode === 'first_person') {
+        avatarYawRef.current = yawRef.current;
+      } else if (desired.isMoving) {
         const moveYaw = Math.atan2(-desired.vx, -desired.vz);
         avatarYawRef.current = lerpAngle(
           avatarYawRef.current,
           moveYaw,
           delta * PLAYER_CONSTANTS.rotationLerp,
         );
-      } else if (store.cameraMode === 'first_person') {
-        avatarYawRef.current = yawRef.current;
       }
       avatarGroupRef.current.rotation.y = avatarYawRef.current;
     }

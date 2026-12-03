@@ -6,7 +6,6 @@ import * as THREE from 'three';
 import type { CharacterGender } from '@3dshop/shared';
 import type { CarryMode } from '@/stores/useGameStore';
 import { ShoppingBasketMesh } from '../environment/ShoppingBasketMesh';
-import { ShoppingCartMesh } from '../environment/ShoppingCartMesh';
 
 interface PlaceholderCharacterProps {
   gender: CharacterGender;
@@ -132,13 +131,6 @@ export function PlaceholderCharacter({
         ) : null}
       </group>
 
-      {/* Wheeled Shopping Cart pushed in front of character */}
-      {carryMode === 'cart' ? (
-        <group position={[0, 0, -0.84]}>
-          <ShoppingCartMesh scale={0.96} />
-        </group>
-      ) : null}
-
       {/* Right Arm */}
       <group ref={rightArmRef} position={[0.31, 1.28, 0]}>
         <mesh position={[0, -0.22, 0]} castShadow>
@@ -155,13 +147,6 @@ export function PlaceholderCharacter({
           </group>
         ) : null}
       </group>
-
-      {/* Wheeled Shopping Cart pushed in front of character */}
-      {carryMode === 'cart' ? (
-        <group position={[0, 0, -0.84]}>
-          <ShoppingCartMesh scale={0.96} />
-        </group>
-      ) : null}
 
       {/* Left Leg */}
       <group ref={leftLegRef} position={[-0.12, 0.76, 0]}>
