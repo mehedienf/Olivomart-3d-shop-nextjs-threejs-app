@@ -12,6 +12,7 @@ export interface InteractionPrompt {
   id: 'pick_cart' | 'pick_basket' | 'return_carrier';
   label: string;
   keyHint: string;
+  cartIndex?: number;
 }
 
 export interface GameState {
@@ -22,6 +23,7 @@ export interface GameState {
   isPointerLocked: boolean;
   isRunning: boolean;
   carryMode: CarryMode;
+  takenCartIndex: number | null;
   activePrompt: InteractionPrompt | null;
   currentZone: SupermarketZoneMeta | null;
   thirdPersonDistance: number;
@@ -33,7 +35,7 @@ export interface GameState {
   setGraphicsQuality: (quality: GraphicsQuality) => void;
   setPointerLocked: (locked: boolean) => void;
   setIsRunning: (running: boolean) => void;
-  setCarryMode: (mode: CarryMode) => void;
+  setCarryMode: (mode: CarryMode, cartIndex?: number) => void;
   setActivePrompt: (prompt: InteractionPrompt | null) => void;
   setCurrentZone: (zone: SupermarketZoneMeta | null) => void;
   adjustThirdPersonDistance: (delta: number) => void;
@@ -47,6 +49,7 @@ export const useGameStore = create<GameState>((set) => ({
   isPointerLocked: false,
   isRunning: false,
   carryMode: 'none',
+  takenCartIndex: null,
   activePrompt: null,
   currentZone: null,
   thirdPersonDistance: 3.8,
@@ -62,12 +65,17 @@ export const useGameStore = create<GameState>((set) => ({
   setGraphicsQuality: (graphicsQuality) => set({ graphicsQuality }),
   setPointerLocked: (isPointerLocked) => set({ isPointerLocked }),
   setIsRunning: (isRunning) => set({ isRunning }),
-  setCarryMode: (carryMode) => set({ carryMode }),
+  setCarryMode: (carryMode, cartIndex) =>
+    set({
+      carryMode,
+      takenCartIndex: carryMode === 'cart' ? (cartIndex ?? 0) : null,
+    }),
   setActivePrompt: (activePrompt) =>
     set((state) => {
       if (
         state.activePrompt?.id === activePrompt?.id &&
-        state.activePrompt?.label === activePrompt?.label
+        state.activePrompt?.label === activePrompt?.label &&
+        state.activePrompt?.cartIndex === activePrompt?.cartIndex
       ) {
         return state;
       }
@@ -82,6 +90,6 @@ export const useGameStore = create<GameState>((set) => ({
     }),
   adjustThirdPersonDistance: (delta) =>
     set((state) => ({
-      thirdPersonDistance: Math.min(6.2, Math.max(2.0, state.thirdPersonDistance + delta)),
+      thirdPersonDistance: Math.min(7.5, Math.max(1.5, state.thirdPersonDistance + delta)),
     })),
 }));

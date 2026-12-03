@@ -97,7 +97,7 @@ export function PlayerController({ playerPositionRef }: PlayerControllerProps) {
             const store = useGameStore.getState();
             if (!store.hasStarted || !store.activePrompt) break;
             if (store.activePrompt.id === 'pick_cart') {
-              store.setCarryMode('cart');
+              store.setCarryMode('cart', store.activePrompt.cartIndex);
             } else if (store.activePrompt.id === 'pick_basket') {
               store.setCarryMode('basket');
             } else if (store.activePrompt.id === 'return_carrier') {
@@ -179,9 +179,13 @@ export function PlayerController({ playerPositionRef }: PlayerControllerProps) {
     };
 
     const handleWheel = (event: WheelEvent) => {
-      if (useGameStore.getState().cameraMode === 'third_person') {
-        useGameStore.getState().adjustThirdPersonDistance(event.deltaY * 0.0025);
-      }
+      const store = useGameStore.getState();
+      if (!store.hasStarted || store.cameraMode !== 'third_person') return;
+      event.preventDefault();
+      // Normalize mouse wheel (line mode) and trackpad (pixel mode) deltas
+      const rawDelta = event.deltaMode === 1 ? event.deltaY * 28 : event.deltaY;
+      const clampedStep = Math.max(-1.2, Math.min(1.2, rawDelta * 0.0065));
+      store.adjustThirdPersonDistance(clampedStep);
     };
 
     const handleBlur = () => {
@@ -198,9 +202,9 @@ export function PlayerController({ playerPositionRef }: PlayerControllerProps) {
     window.addEventListener('mousemove', handleMouseMove);
     window.addEventListener('mouseup', handleMouseUp);
     window.addEventListener('blur', handleBlur);
+    window.addEventListener('wheel', handleWheel, { passive: false });
     document.addEventListener('pointerlockchange', handlePointerLockChange);
     domElement.addEventListener('mousedown', handleMouseDown);
-    domElement.addEventListener('wheel', handleWheel, { passive: true });
 
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
@@ -208,9 +212,9 @@ export function PlayerController({ playerPositionRef }: PlayerControllerProps) {
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('mouseup', handleMouseUp);
       window.removeEventListener('blur', handleBlur);
+      window.removeEventListener('wheel', handleWheel);
       document.removeEventListener('pointerlockchange', handlePointerLockChange);
       domElement.removeEventListener('mousedown', handleMouseDown);
-      domElement.removeEventListener('wheel', handleWheel);
     };
   }, [gl]);
 

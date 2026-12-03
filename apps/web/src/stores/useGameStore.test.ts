@@ -12,6 +12,7 @@ describe('useGameStore & zone detection', () => {
       isPointerLocked: false,
       isRunning: false,
       carryMode: 'none',
+      takenCartIndex: null,
       activePrompt: null,
       currentZone: null,
       thirdPersonDistance: 3.8,
@@ -28,17 +29,20 @@ describe('useGameStore & zone detection', () => {
 
   it('clamps third-person camera zoom distance', () => {
     useGameStore.getState().adjustThirdPersonDistance(-10);
-    expect(useGameStore.getState().thirdPersonDistance).toBe(2.0);
+    expect(useGameStore.getState().thirdPersonDistance).toBe(1.5);
     useGameStore.getState().adjustThirdPersonDistance(20);
-    expect(useGameStore.getState().thirdPersonDistance).toBe(6.2);
+    expect(useGameStore.getState().thirdPersonDistance).toBe(7.5);
   });
 
-  it('switches carryMode between none, cart, and basket and manages prompts', () => {
+  it('switches carryMode between none, cart, and basket and tracks takenCartIndex', () => {
     expect(useGameStore.getState().carryMode).toBe('none');
-    useGameStore.getState().setCarryMode('cart');
+    expect(useGameStore.getState().takenCartIndex).toBeNull();
+    useGameStore.getState().setCarryMode('cart', 1);
     expect(useGameStore.getState().carryMode).toBe('cart');
+    expect(useGameStore.getState().takenCartIndex).toBe(1);
     useGameStore.getState().setCarryMode('basket');
     expect(useGameStore.getState().carryMode).toBe('basket');
+    expect(useGameStore.getState().takenCartIndex).toBeNull();
     useGameStore.getState().setActivePrompt({
       id: 'return_carrier',
       label: 'Return Shopping Basket',

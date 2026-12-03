@@ -14,8 +14,9 @@ import { ShoppingBasketMesh } from './ShoppingBasketMesh';
 import { ShoppingCartMesh } from './ShoppingCartMesh';
 
 const CART_BASKET_BAY_POS: [number, number, number] = [-7.2, 0, 22.0];
-const CART_ZONE_WORLD: [number, number] = [-7.8, 20.4];
-const BASKET_ZONE_WORLD: [number, number] = [-5.45, 20.4];
+const CART_LOCAL_X: readonly number[] = [-1.65, -0.55, 0.55];
+const BASKET_LOCAL_X = 1.75;
+const BAY_FRONT_Z = CART_BASKET_BAY_POS[2] - 1.6;
 const BAY_INTERACTION_RADIUS = 3.2;
 
 interface PromoAndCheckoutProps {
@@ -29,33 +30,45 @@ export function PromoAndCheckout({ playerPositionRef }: PromoAndCheckoutProps) {
   const cartRingRef = useRef<THREE.Mesh>(null);
   const basketRingRef = useRef<THREE.Mesh>(null);
   const carryMode = useGameStore((s) => s.carryMode);
+  const takenCartIndex = useGameStore((s) => s.takenCartIndex);
   const hasStarted = useGameStore((s) => s.hasStarted);
 
   useFrame((state) => {
     const playerPos = playerPositionRef.current;
-    const distToCarts = Math.hypot(
-      playerPos.x - CART_ZONE_WORLD[0],
-      playerPos.z - CART_ZONE_WORLD[1],
-    );
+
+    // Measure distance to each of the 3 individual shopping carts
+    let nearestCartIdx = 0;
+    let nearestCartDist = Infinity;
+    CART_LOCAL_X.forEach((localX, idx) => {
+      const worldX = CART_BASKET_BAY_POS[0] + localX;
+      const d = Math.hypot(playerPos.x - worldX, playerPos.z - BAY_FRONT_Z);
+      if (d < nearestCartDist) {
+        nearestCartDist = d;
+        nearestCartIdx = idx;
+      }
+    });
+
+    const basketWorldX = CART_BASKET_BAY_POS[0] + BASKET_LOCAL_X;
     const distToBaskets = Math.hypot(
-      playerPos.x - BASKET_ZONE_WORLD[0],
-      playerPos.z - BASKET_ZONE_WORLD[1],
+      playerPos.x - basketWorldX,
+      playerPos.z - BAY_FRONT_Z,
     );
 
-    const nearCarts = hasStarted && distToCarts <= BAY_INTERACTION_RADIUS;
+    const nearCarts = hasStarted && nearestCartDist <= BAY_INTERACTION_RADIUS;
     const nearBaskets = hasStarted && distToBaskets <= BAY_INTERACTION_RADIUS;
     const inBayRange = nearCarts || nearBaskets;
 
     const pulse = 1 + Math.sin(state.clock.elapsedTime * 3.5) * 0.04;
     if (cartRingRef.current) {
+      cartRingRef.current.position.x = CART_LOCAL_X[nearestCartIdx] ?? -0.55;
       cartRingRef.current.scale.set(pulse, pulse, 1);
       const mat = cartRingRef.current.material as THREE.MeshStandardMaterial;
-      mat.opacity = nearCarts && distToCarts <= distToBaskets ? 0.85 : 0.28;
+      mat.opacity = nearCarts && nearestCartDist <= distToBaskets ? 0.85 : 0.25;
     }
     if (basketRingRef.current) {
       basketRingRef.current.scale.set(pulse, pulse, 1);
       const mat = basketRingRef.current.material as THREE.MeshStandardMaterial;
-      mat.opacity = nearBaskets && distToBaskets < distToCarts ? 0.85 : 0.28;
+      mat.opacity = nearBaskets && distToBaskets < nearestCartDist ? 0.85 : 0.25;
     }
 
     const store = useGameStore.getState();
@@ -69,11 +82,12 @@ export function PromoAndCheckout({ playerPositionRef }: PromoAndCheckoutProps) {
               : 'Return Shopping Basket',
           keyHint: 'E',
         });
-      } else if (distToCarts <= distToBaskets) {
+      } else if (nearestCartDist <= distToBaskets) {
         store.setActivePrompt({
           id: 'pick_cart',
-          label: 'Take Shopping Cart',
+          label: `Take Shopping Cart #${nearestCartIdx + 1}`,
           keyHint: 'E',
+          cartIndex: nearestCartIdx,
         });
       } else {
         store.setActivePrompt({
@@ -91,8 +105,6 @@ export function PromoAndCheckout({ playerPositionRef }: PromoAndCheckoutProps) {
     }
   });
 
-  const parkedCartOffsets =
-    carryMode === 'cart' ? [-1.65, -0.55] : [-1.65, -0.55, 0.55];
   const basketStackCount = carryMode === 'basket' ? 3 : 4;
   return (
     <group>
@@ -166,12 +178,14 @@ export function PromoAndCheckout({ playerPositionRef }: PromoAndCheckoutProps) {
             <boxGeometry args={[5.0, 0.08, 2.8]} />
             <meshStandardMaterial color="#cbd5e1" roughness={0.7} />
           </mesh>
-          {/* Parked Stylized Wheeled Shopping Carts (handles facing inward toward lobby) */}
-          {parkedCartOffsets.map((cx) => (
-            <group key={cx} position={[cx, 0, 0]} rotation={[0, Math.PI, 0]}>
-              <ShoppingCartMesh />
-            </group>
-          ))}
+          {/* 3 Individually Pickable Wheeled Shopping Carts */}
+          {CART_LOCAL_X.map((cx, idx) =>
+            takenCartIndex === idx ? null : (
+              <group key={cx} position={[cx, 0, 0]} rotation={[0, Math.PI, 0]}>
+                <ShoppingCartMesh />
+              </group>
+            ),
+          )}
         </RigidBody>
 
         {/* Interactive Stack of Shopping Baskets on Right Side of the Bay */}

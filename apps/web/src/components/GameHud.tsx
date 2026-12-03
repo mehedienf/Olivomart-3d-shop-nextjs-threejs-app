@@ -195,7 +195,7 @@ export function GameHud() {
           <button
             type="button"
             onClick={() => {
-              if (activePrompt.id === 'pick_cart') setCarryMode('cart');
+              if (activePrompt.id === 'pick_cart') setCarryMode('cart', activePrompt.cartIndex);
               else if (activePrompt.id === 'pick_basket') setCarryMode('basket');
               else if (activePrompt.id === 'return_carrier') setCarryMode('none');
             }}
