@@ -9,7 +9,7 @@ const CHARACTER_CHOICES: Array<{ id: CharacterGender; label: string; accent: str
     id: 'female',
     label: 'Female Shopper',
     accent: 'border-pink-400/60 bg-pink-500/15 text-pink-200',
-    desc: 'Agile stylized shopper avatar',
+    desc: 'Lightweight articulated 3D female shopper',
   },
   {
     id: 'male',

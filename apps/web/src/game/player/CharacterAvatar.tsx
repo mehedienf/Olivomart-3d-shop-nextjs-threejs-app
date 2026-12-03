@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import type { CharacterGender } from '@3dshop/shared';
 import type { CarryMode } from '@/stores/useGameStore';
 import { StylizedMaleCharacter } from './StylizedMaleCharacter';
-import { PlaceholderCharacter } from './PlaceholderCharacter';
+import { StylizedFemaleCharacter } from './StylizedFemaleCharacter';
 import { ShoppingCartMesh } from '../environment/ShoppingCartMesh';
 import { ShoppingBasketMesh } from '../environment/ShoppingBasketMesh';
 
@@ -33,8 +33,8 @@ export function CharacterAvatar({
   const fpBasketRigRef = useRef<THREE.Group>(null);
   const bobPhaseRef = useRef(0);
 
-  const sleeveColor = gender === 'male' ? '#0f766e' : '#ec4899';
-  const skinColor = gender === 'male' ? '#f1c29b' : '#fed7aa';
+  const sleeveColor = gender === 'male' ? '#0f766e' : '#be185d';
+  const skinColor = gender === 'male' ? '#f1c29b' : '#f5cba7';
 
   useFrame((_, delta) => {
     const speed = speedRef.current;
@@ -63,8 +63,7 @@ export function CharacterAvatar({
           speedRef={speedRef}
         />
       ) : (
-        <PlaceholderCharacter
-          gender={gender}
+        <StylizedFemaleCharacter
           visible={visible}
           carryMode={carryMode}
           speedRef={speedRef}
