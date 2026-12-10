@@ -1,5 +1,7 @@
 import type {
   CartSummaryDto,
+  OrderDto,
+  PaymentMethod,
   ProductDto,
   ShelfSceneDto,
 } from '@3dshop/shared';
@@ -54,7 +56,22 @@ export function formatPrice(cents: number): string {
   return `$${(cents / 100).toFixed(2)}`;
 }
 
+export interface PlaceOrderInput {
+  recipientName: string;
+  phone: string;
+  address: string;
+  instructions?: string;
+  paymentMethod: PaymentMethod;
+  idempotencyKey: string;
+}
+
 export const shopApi = {
+  createOrder: (input: PlaceOrderInput) =>
+    apiRequest<OrderDto>('/orders', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }),
+  getMyOrders: () => apiRequest<OrderDto[]>('/orders/my'),
   getScene: () => apiRequest<ShelfSceneDto[]>('/scene'),
   getProducts: () => apiRequest<ProductDto[]>('/products'),
   getCart: () => apiRequest<CartSummaryDto>('/cart'),

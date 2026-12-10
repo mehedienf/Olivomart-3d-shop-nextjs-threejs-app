@@ -2,6 +2,7 @@
 
 import type { CartVisualItem } from '@/stores/useShopStore';
 import { ProductPackageMesh } from './ProductPackageMesh';
+import { AssetBoundary, MODEL_URLS, StaticGltf } from '../assets/kit';
 
 interface ShoppingCartMeshProps {
   scale?: number;
@@ -22,6 +23,9 @@ export function ShoppingCartMesh({ scale = 1, items = [] }: ShoppingCartMeshProp
 
   return (
     <group scale={[scale, scale, scale]}>
+      <AssetBoundary
+        fallback={
+          <>
       {/* === TOP BASKET RIM (Y = 0.92) === */}
       <mesh position={[-0.29, 0.92, -0.02]}>
         <boxGeometry args={[0.02, 0.02, 0.86]} />
@@ -197,6 +201,12 @@ export function ShoppingCartMesh({ scale = 1, items = [] }: ShoppingCartMeshProp
         </group>
       ))}
 
+          </>
+        }
+      >
+        <StaticGltf url={MODEL_URLS.cart} />
+      </AssetBoundary>
+
       {/* === PHYSICAL GRABBED PRODUCTS INSIDE THE CART (exact same mesh as on shelf) === */}
       {items.map((item, idx) => {
         const col = idx % 2;
@@ -214,6 +224,7 @@ export function ShoppingCartMesh({ scale = 1, items = [] }: ShoppingCartMeshProp
             <ProductPackageMesh
               boxColor={item.boxColor}
               zoneId={item.zoneId}
+              name={item.name}
               scale={0.72}
             />
           </group>

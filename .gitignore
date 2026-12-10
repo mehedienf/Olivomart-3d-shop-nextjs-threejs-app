@@ -20,3 +20,6 @@ atlas-credentials.env
 coverage/
 playwright-report/
 test-results/
+
+tools/blender/preview_*.png
+tools/blender/__pycache__/

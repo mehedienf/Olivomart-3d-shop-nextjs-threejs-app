@@ -288,6 +288,7 @@ export function StylizedMaleCharacter({
                 <ProductPackageMesh
                   boxColor={handProduct.boxColor}
                   zoneId={handProduct.zoneId}
+              name={handProduct.name}
                   scale={0.65}
                 />
               </group>

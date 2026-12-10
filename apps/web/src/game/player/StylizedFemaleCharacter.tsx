@@ -338,6 +338,7 @@ export function StylizedFemaleCharacter({
                 <ProductPackageMesh
                   boxColor={handProduct.boxColor}
                   zoneId={handProduct.zoneId}
+              name={handProduct.name}
                   scale={0.62}
                 />
               </group>

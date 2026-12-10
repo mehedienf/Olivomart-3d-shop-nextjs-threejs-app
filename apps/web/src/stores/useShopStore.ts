@@ -2,11 +2,12 @@ import { create } from 'zustand';
 import type {
   CartItemDto,
   CartSummaryDto,
+  OrderDto,
   ProductDto,
   ShelfSceneDto,
   ZoneId,
 } from '@3dshop/shared';
-import { shopApi } from '@/lib/api';
+import { shopApi, type PlaceOrderInput } from '@/lib/api';
 import { FALLBACK_PRODUCTS } from '@/lib/fallbackCatalog';
 
 export interface HoveredProductTarget {
@@ -31,6 +32,42 @@ export interface CartVisualItem {
   zoneId?: ZoneId;
 }
 
+/** True while any full-screen shop overlay is open (3D input should be suspended). */
+export function isShopOverlayOpen(
+  s: Pick<
+    ShopState,
+    'inspectedProduct' | 'isCartOpen' | 'isCheckoutOpen' | 'isShopViewOpen'
+  >,
+): boolean {
+  return Boolean(
+    s.inspectedProduct || s.isCartOpen || s.isCheckoutOpen || s.isShopViewOpen,
+  );
+}
+
+/** Units of a product still on the shelf = stock minus what is already in the cart. */
+export function getRemainingStock(
+  cart: Pick<CartSummaryDto, 'items'> | null,
+  product: Pick<ProductDto, 'id' | 'stockQuantity' | 'isAvailable'>,
+): number {
+  if (!product.isAvailable) return 0;
+  const inCart = cart?.items.find((i) => i.productId === product.id)?.quantity ?? 0;
+  return Math.max(0, product.stockQuantity - inCart);
+}
+
+function releasePointerLock() {
+  if (typeof document !== 'undefined' && document.pointerLockElement) {
+    document.exitPointerLock?.();
+  }
+}
+
+let pendingOrderKey: string | null = null;
+
+/** Same key is reused across retries of one checkout attempt so a double-submit can't create two orders. */
+function getOrderIdempotencyKey(): string {
+  pendingOrderKey ??= `ord-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+  return pendingOrderKey;
+}
+
 export interface ShopState {
   isLoadingCatalog: boolean;
   apiOnline: boolean;
@@ -42,6 +79,11 @@ export interface ShopState {
   cartVisualItems: CartVisualItem[];
   isCartOpen: boolean;
   isAddingToCart: boolean;
+  isCheckoutOpen: boolean;
+  isShopViewOpen: boolean;
+  isPlacingOrder: boolean;
+  checkoutError: string | null;
+  lastOrder: OrderDto | null;
   actionFeedback: string | null;
   hoveredProduct: HoveredProductTarget | null;
   heldProduct: HeldProductState | null;
@@ -57,6 +99,10 @@ export interface ShopState {
   openProductModal: (product: ProductDto, slotKey?: string) => void;
   closeProductModal: () => void;
   setCartOpen: (open: boolean) => void;
+  openCheckout: () => void;
+  closeCheckout: () => void;
+  setShopViewOpen: (open: boolean) => void;
+  placeOrder: (input: Omit<PlaceOrderInput, 'idempotencyKey'>) => Promise<boolean>;
   grabAndAddToCart: (product: ProductDto, quantity: number, slotKey?: string) => Promise<boolean>;
   updateCartQuantity: (productId: string, quantity: number) => Promise<void>;
   removeCartItem: (productId: string) => Promise<void>;
@@ -131,6 +177,11 @@ export const useShopStore = create<ShopState>((set, get) => ({
   cartVisualItems: [],
   isCartOpen: false,
   isAddingToCart: false,
+  isCheckoutOpen: false,
+  isShopViewOpen: false,
+  isPlacingOrder: false,
+  checkoutError: null,
+  lastOrder: null,
   actionFeedback: null,
   hoveredProduct: null,
   heldProduct: null,
@@ -185,19 +236,9 @@ export const useShopStore = create<ShopState>((set, get) => ({
     }),
 
   pickProductToHand: (product, slotKey) => {
-    const prevHeld = get().heldProduct;
-    const nextPicked = { ...get().pickedSlotKeys };
-    // If already holding another product, return the previous one to its shelf slot
-    if (prevHeld?.slotKey) {
-      delete nextPicked[prevHeld.slotKey];
-    }
-    if (slotKey) {
-      nextPicked[slotKey] = true;
-    }
-
+    // Shelves keep their stock on display: the held item is a copy, nothing leaves the shelf.
     set({
       heldProduct: { product, slotKey },
-      pickedSlotKeys: nextPicked,
       hoveredProduct: null,
       actionFeedback: `Picked up ${product.name} — press F to place in Cart`,
     });
@@ -206,13 +247,8 @@ export const useShopStore = create<ShopState>((set, get) => ({
   putBackHeldProduct: () => {
     const held = get().heldProduct;
     if (!held) return;
-    const nextPicked = { ...get().pickedSlotKeys };
-    if (held.slotKey) {
-      delete nextPicked[held.slotKey];
-    }
     set({
       heldProduct: null,
-      pickedSlotKeys: nextPicked,
       actionFeedback: `Returned ${held.product.name} to shelf`,
     });
   },
@@ -233,14 +269,88 @@ export const useShopStore = create<ShopState>((set, get) => ({
   closeProductModal: () => set({ inspectedProduct: null }),
 
   setCartOpen: (isCartOpen) => {
-    if (isCartOpen && typeof document !== 'undefined' && document.pointerLockElement) {
-      document.exitPointerLock?.();
-    }
+    if (isCartOpen) releasePointerLock();
     set({ isCartOpen });
   },
 
-  grabAndAddToCart: async (product, quantity, slotKey) => {
+  openCheckout: () => {
+    releasePointerLock();
+    set({
+      isCheckoutOpen: true,
+      isCartOpen: false,
+      isShopViewOpen: false,
+      checkoutError: null,
+      lastOrder: null,
+    });
+  },
+
+  closeCheckout: () => set({ isCheckoutOpen: false, checkoutError: null, lastOrder: null }),
+
+  setShopViewOpen: (isShopViewOpen) => {
+    if (isShopViewOpen) releasePointerLock();
+    set({ isShopViewOpen });
+  },
+
+  placeOrder: async (input) => {
+    const state = get();
+    if (state.isPlacingOrder) return false;
+    if (!state.apiOnline) {
+      set({
+        checkoutError:
+          'The store API is offline. Start it with "pnpm dev:api" and reload to place a real order.',
+      });
+      return false;
+    }
+    if (!state.cart || state.cart.items.length === 0) {
+      set({ checkoutError: 'Your cart is empty.' });
+      return false;
+    }
+
+    set({ isPlacingOrder: true, checkoutError: null });
+    try {
+      const order = await shopApi.createOrder({
+        ...input,
+        idempotencyKey: getOrderIdempotencyKey(),
+      });
+      pendingOrderKey = null;
+      const [cart, products] = await Promise.all([
+        shopApi.getCart(),
+        shopApi.getProducts().catch(() => null),
+      ]);
+      const allProducts = products ?? get().allProducts;
+      set({
+        isPlacingOrder: false,
+        lastOrder: order,
+        cart,
+        allProducts,
+        productsByZone: groupProductsByZone(allProducts),
+        cartVisualItems: buildVisualItemsFromCart(cart, allProducts),
+        pickedSlotKeys: {},
+        heldProduct: null,
+      });
+      return true;
+    } catch (err) {
+      set({
+        isPlacingOrder: false,
+        checkoutError:
+          err instanceof Error ? err.message : 'Could not place your order',
+      });
+      return false;
+    }
+  },
+
+  grabAndAddToCart: async (product, quantity) => {
     if (get().isAddingToCart) return false;
+    const remaining = getRemainingStock(get().cart, product);
+    if (remaining <= 0 || quantity > remaining) {
+      set({
+        actionFeedback:
+          remaining <= 0
+            ? `${product.name} is out of stock`
+            : `Only ${remaining} of ${product.name} left`,
+      });
+      return false;
+    }
     set({ isAddingToCart: true, actionFeedback: null });
 
     try {
@@ -276,18 +386,12 @@ export const useShopStore = create<ShopState>((set, get) => ({
         updatedCart = computeLocalCart(currentItems);
       }
 
-      const nextPicked = { ...get().pickedSlotKeys };
-      if (slotKey) {
-        nextPicked[slotKey] = true;
-      }
-
       set({
         cart: updatedCart,
         cartVisualItems: buildVisualItemsFromCart(updatedCart, get().allProducts),
         isAddingToCart: false,
         inspectedProduct: null,
         heldProduct: null,
-        pickedSlotKeys: nextPicked,
         grabbedProduct: { product, startedAt: Date.now() },
         actionFeedback: `Added ${quantity}× ${product.name} to Cart`,
       });

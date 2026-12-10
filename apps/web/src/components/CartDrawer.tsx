@@ -10,6 +10,7 @@ export function CartDrawer() {
   const cart = useShopStore((s) => s.cart);
   const updateCartQuantity = useShopStore((s) => s.updateCartQuantity);
   const removeCartItem = useShopStore((s) => s.removeCartItem);
+  const openCheckout = useShopStore((s) => s.openCheckout);
 
   if (!isCartOpen) return null;
 
@@ -127,6 +128,16 @@ export function CartDrawer() {
             <span className="text-emerald-300">{formatPrice(cart?.totalCents ?? 0)}</span>
           </div>
         </div>
+
+        <button
+          type="button"
+          disabled={items.length === 0 || cart?.hasUnavailableItems}
+          onClick={openCheckout}
+          data-testid="proceed-checkout-btn"
+          className="mt-3 w-full rounded-2xl bg-emerald-400/90 px-4 py-3 text-sm font-extrabold text-slate-950 transition hover:bg-emerald-300 disabled:cursor-not-allowed disabled:bg-white/20 disabled:text-white/50"
+        >
+          {cart?.hasUnavailableItems ? 'Fix unavailable items to continue' : 'Proceed to Checkout'}
+        </button>
       </div>
     </div>
   );

@@ -5,7 +5,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { ProductDto } from '@3dshop/shared';
 import { useGameStore } from '@/stores/useGameStore';
-import { useShopStore } from '@/stores/useShopStore';
+import { isShopOverlayOpen, useShopStore } from '@/stores/useShopStore';
 
 const MAX_INTERACT_DISTANCE = 5.6;
 const CENTER_NDC = new THREE.Vector2(0, 0);
@@ -25,13 +25,19 @@ function isInsidePlayerAvatar(obj: THREE.Object3D): boolean {
 
 function findProductUserData(
   obj: THREE.Object3D,
+  instanceId?: number,
 ): { interactiveProduct: ProductDto; slotKey: string } | null {
   let curr: THREE.Object3D | null = obj;
   while (curr) {
     const data = curr.userData as {
       interactiveProduct?: ProductDto;
       slotKey?: string;
+      instanceSlots?: Array<{ product: ProductDto; slotKey: string }>;
     };
+    const instanced = instanceId !== undefined ? data?.instanceSlots?.[instanceId] : undefined;
+    if (instanced) {
+      return { interactiveProduct: instanced.product, slotKey: instanced.slotKey };
+    }
     if (data?.interactiveProduct && data?.slotKey) {
       return {
         interactiveProduct: data.interactiveProduct,
@@ -57,7 +63,7 @@ export function ProductRaycaster({ playerPositionRef }: ProductRaycasterProps) {
     const game = useGameStore.getState();
     const shop = useShopStore.getState();
 
-    if (!game.hasStarted || shop.inspectedProduct || shop.isCartOpen) {
+    if (!game.hasStarted || isShopOverlayOpen(shop)) {
       if (shop.hoveredProduct) {
         shop.setHoveredProduct(null);
       }
@@ -77,9 +83,9 @@ export function ProductRaycaster({ playerPositionRef }: ProductRaycasterProps) {
     for (const hit of hits) {
       if (isInsidePlayerAvatar(hit.object)) continue;
 
-      const productData = findProductUserData(hit.object);
+      const productData = findProductUserData(hit.object, hit.instanceId);
       if (productData) {
-        hit.object.getWorldPosition(hitWorldPosRef.current);
+        hitWorldPosRef.current.copy(hit.point);
         const distToPlayer = hitWorldPosRef.current.distanceTo(
           playerPositionRef.current,
         );
