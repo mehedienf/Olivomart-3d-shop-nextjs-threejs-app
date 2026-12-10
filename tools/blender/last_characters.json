@@ -1,0 +1,62 @@
+{
+  "assets": {
+    "character_male.glb": {
+      "bytes": 200316,
+      "tris": 7704,
+      "parts": [
+        "head",
+        "torso",
+        "arm",
+        "forearm",
+        "thigh",
+        "shin",
+        "palm",
+        "f0a",
+        "f0b",
+        "f0c",
+        "f1a",
+        "f1b",
+        "f1c",
+        "f2a",
+        "f2b",
+        "f2c",
+        "f3a",
+        "f3b",
+        "f3c",
+        "t0",
+        "t1",
+        "t2"
+      ]
+    },
+    "character_female.glb": {
+      "bytes": 204840,
+      "tris": 7852,
+      "parts": [
+        "head",
+        "torso",
+        "arm",
+        "forearm",
+        "thigh",
+        "shin",
+        "palm",
+        "f0a",
+        "f0b",
+        "f0c",
+        "f1a",
+        "f1b",
+        "f1c",
+        "f2a",
+        "f2b",
+        "f2c",
+        "f3a",
+        "f3b",
+        "f3c",
+        "t0",
+        "t1",
+        "t2",
+        "ponytail"
+      ]
+    }
+  },
+  "errors": []
+}

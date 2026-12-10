@@ -3,7 +3,7 @@
 import { Suspense, useRef } from 'react';
 import { Physics } from '@react-three/rapier';
 import { Environment, Lightformer, Sky } from '@react-three/drei';
-import { EffectComposer, Bloom, Vignette, ToneMapping } from '@react-three/postprocessing';
+import { EffectComposer, Bloom, Vignette, ToneMapping, N8AO } from '@react-three/postprocessing';
 import { ToneMappingMode } from 'postprocessing';
 import * as THREE from 'three';
 import { SHELF_PLACEMENTS, STORE_DIMENSIONS } from './config/supermarketLayout';
@@ -11,6 +11,8 @@ import { StoreStructure } from './environment/StoreStructure';
 import { StoreExterior } from './environment/StoreExterior';
 import { ShelfUnit } from './environment/ShelfUnit';
 import { PromoAndCheckout } from './environment/PromoAndCheckout';
+import { StoreProps } from './environment/StoreProps';
+import { FloorDecor } from './environment/FloorDecor';
 import { PlayerController } from './player/PlayerController';
 import { ProductRaycaster } from './interaction/ProductRaycaster';
 import { useGameStore } from '@/stores/useGameStore';
@@ -84,13 +86,23 @@ export function SupermarketScene() {
           ))}
 
           <PromoAndCheckout playerPositionRef={playerPositionRef} />
+          <StoreProps />
+          <FloorDecor />
           <PlayerController playerPositionRef={playerPositionRef} />
           <ProductRaycaster playerPositionRef={playerPositionRef} />
         </Physics>
       </Suspense>
 
       {enablePostProcessing ? (
-        <EffectComposer multisampling={graphicsQuality === 'high' ? 4 : 0}>
+        <EffectComposer multisampling={0} enableNormalPass={false}>
+          {/* Screen-space ambient occlusion: grounds shelves, products and cart in contact shadows */}
+          <N8AO
+            aoRadius={graphicsQuality === 'high' ? 1.6 : 1.2}
+            distanceFalloff={1}
+            intensity={graphicsQuality === 'high' ? 2.6 : 1.9}
+            quality={graphicsQuality === 'high' ? 'high' : 'medium'}
+            halfRes={graphicsQuality !== 'high'}
+          />
           <Bloom
             mipmapBlur
             luminanceThreshold={1.65}

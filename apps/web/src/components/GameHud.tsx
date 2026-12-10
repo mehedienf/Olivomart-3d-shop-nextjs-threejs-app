@@ -8,6 +8,7 @@ import {
   Hand,
   Keyboard,
   Layers,
+  LayoutGrid,
   Monitor,
   MousePointerClick,
   RotateCcw,
@@ -18,11 +19,26 @@ import {
   X,
 } from 'lucide-react';
 import { useGameStore } from '@/stores/useGameStore';
-import { useShopStore } from '@/stores/useShopStore';
+import { getRemainingStock, useShopStore } from '@/stores/useShopStore';
 import { formatPrice } from '@/lib/api';
 import type { GraphicsQuality } from '@3dshop/shared';
 
 const QUALITY_OPTIONS: GraphicsQuality[] = ['low', 'medium', 'high'];
+
+function StockBadge({ remaining }: { remaining: number }) {
+  return (
+    <span
+      data-testid="stock-badge"
+      className={`rounded-lg border px-2 py-0.5 text-xs font-bold ${
+        remaining > 0
+          ? 'border-sky-300/40 bg-sky-400/20 text-sky-100'
+          : 'border-rose-300/40 bg-rose-400/20 text-rose-100'
+      }`}
+    >
+      {remaining > 0 ? `${remaining} left` : 'Sold out'}
+    </span>
+  );
+}
 
 export function GameHud() {
   const hasStarted = useGameStore((s) => s.hasStarted);
@@ -40,10 +56,15 @@ export function GameHud() {
   const returnToMenu = useGameStore((s) => s.returnToMenu);
   const [dismissedBasketTip, setDismissedBasketTip] = useState(false);
 
+  const cart = useShopStore((s) => s.cart);
   const hoveredProduct = useShopStore((s) => s.hoveredProduct);
   const heldProduct = useShopStore((s) => s.heldProduct);
   const inspectedProduct = useShopStore((s) => s.inspectedProduct);
   const isCartOpen = useShopStore((s) => s.isCartOpen);
+  const isCheckoutOpen = useShopStore((s) => s.isCheckoutOpen);
+  const isShopViewOpen = useShopStore((s) => s.isShopViewOpen);
+  const setShopViewOpen = useShopStore((s) => s.setShopViewOpen);
+  const openCheckout = useShopStore((s) => s.openCheckout);
   const setCartOpen = useShopStore((s) => s.setCartOpen);
   const cartItemCount = useShopStore((s) => s.cart?.itemCount ?? 0);
   const cartTotalCents = useShopStore((s) => s.cart?.totalCents ?? 0);
@@ -56,7 +77,8 @@ export function GameHud() {
 
   if (!hasStarted) return null;
 
-  const isModalOpen = Boolean(inspectedProduct) || isCartOpen;
+  const isModalOpen =
+    Boolean(inspectedProduct) || isCartOpen || isCheckoutOpen || isShopViewOpen;
 
   const showEntranceBasketTip =
     currentZone?.id === 'entrance' &&
@@ -131,6 +153,16 @@ export function GameHud() {
               </button>
             ))}
           </div>
+
+          <button
+            type="button"
+            onClick={() => setShopViewOpen(true)}
+            data-testid="open-shop-view-btn"
+            className="flex items-center gap-2 rounded-xl border border-white/25 bg-slate-950/35 px-3.5 py-2 text-xs font-semibold text-white shadow-[0_8px_24px_rgba(0,0,0,0.2),inset_0_1px_0_rgba(255,255,255,0.2)] backdrop-blur-xl transition hover:border-sky-300/60 hover:bg-slate-950/50"
+          >
+            <LayoutGrid className="h-4 w-4 text-sky-300" />
+            <span>2D Shop</span>
+          </button>
 
           <button
             type="button"
@@ -247,6 +279,7 @@ export function GameHud() {
               <span className="rounded-lg bg-emerald-400/25 px-2 py-0.5 text-xs font-bold text-emerald-200">
                 {formatPrice(heldProduct.product.effectivePriceCents)}
               </span>
+              <StockBadge remaining={getRemainingStock(cart, heldProduct.product)} />
             </div>
             <div className="flex items-center gap-3 text-xs">
               <button
@@ -289,6 +322,7 @@ export function GameHud() {
               <span className="rounded-lg bg-emerald-400/25 px-2 py-0.5 text-xs font-bold text-emerald-200">
                 {formatPrice(hoveredProduct.product.effectivePriceCents)}
               </span>
+              <StockBadge remaining={getRemainingStock(cart, hoveredProduct.product)} />
             </div>
             <div className="flex items-center gap-3 text-xs">
               <button
@@ -331,6 +365,7 @@ export function GameHud() {
               if (activePrompt.id === 'pick_cart') setCarryMode('cart', activePrompt.cartIndex);
               else if (activePrompt.id === 'pick_basket') setCarryMode('basket');
               else if (activePrompt.id === 'return_carrier') setCarryMode('none');
+              else if (activePrompt.id === 'checkout') openCheckout();
             }}
             data-testid="interaction-prompt"
             className="pointer-events-auto flex items-center gap-2.5 rounded-2xl border border-white/30 bg-slate-950/35 px-5 py-2.5 text-sm font-semibold text-white shadow-[0_12px_36px_rgba(0,0,0,0.25),inset_0_1px_0_rgba(255,255,255,0.28)] backdrop-blur-2xl transition hover:scale-[1.02] hover:border-emerald-300/50 hover:bg-slate-950/50"

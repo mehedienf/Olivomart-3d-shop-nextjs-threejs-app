@@ -6,8 +6,16 @@ import { Text } from '@react-three/drei';
 import * as THREE from 'three';
 import type { ProductDto } from '@3dshop/shared';
 import type { ShelfPlacement } from '../config/supermarketLayout';
-import { useShopStore } from '@/stores/useShopStore';
+import { getRemainingStock, useShopStore } from '@/stores/useShopStore';
 import { ProductPackageMesh } from './ProductPackageMesh';
+import {
+  AssetBoundary,
+  MODEL_URLS,
+  getTintedMaterial,
+  pickProductShape,
+  useKitParts,
+  type ProductShape,
+} from '../assets/kit';
 
 interface ShelfUnitProps {
   shelf: ShelfPlacement;
@@ -20,6 +28,157 @@ interface InteractiveSlot {
   product: ProductDto;
   position: [number, number, number];
   size: [number, number, number];
+}
+
+
+/** Gondola body (base, backboard, tiers, lips) as instanced Blender bays: 1 draw call per material. */
+function ShelfBays({
+  length,
+  width,
+  accentColor,
+}: {
+  length: number;
+  width: number;
+  accentColor: string;
+}) {
+  const parts = useKitParts(MODEL_URLS.shelfBay);
+  const bays = Math.max(1, Math.round(length));
+  const refs = useRef<Array<THREE.InstancedMesh | null>>([]);
+
+  useLayoutEffect(() => {
+    const dummy = new THREE.Object3D();
+    const bayLength = length / bays;
+    refs.current.forEach((mesh) => {
+      if (!mesh) return;
+      for (let i = 0; i < bays; i++) {
+        dummy.position.set(0, 0, -length / 2 + (i + 0.5) * bayLength);
+        dummy.scale.set(width / 1.5, 1, bayLength);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(i, dummy.matrix);
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.computeBoundingSphere();
+    });
+  }, [bays, length, width]);
+
+  return (
+    <>
+      {parts.map((part, i) => (
+        <instancedMesh
+          key={`${part.key}-${bays}`}
+          ref={(el) => {
+            refs.current[i] = el;
+          }}
+          args={[
+            part.geometry,
+            part.matName === 'accent'
+              ? getTintedMaterial(part.material, accentColor)
+              : part.material,
+            bays,
+          ]}
+          castShadow
+          receiveShadow
+        />
+      ))}
+    </>
+  );
+}
+
+interface ProductSlotLike {
+  slotKey: string;
+  product: ProductDto;
+  position: [number, number, number];
+}
+
+function ProductShapeInstances({
+  shape,
+  slots,
+  hoveredSlotKey,
+  pickedSlotKeys,
+}: {
+  shape: ProductShape;
+  slots: ProductSlotLike[];
+  hoveredSlotKey: string | null;
+  pickedSlotKeys: Record<string, boolean>;
+}) {
+  const parts = useKitParts(MODEL_URLS[shape]);
+  const refs = useRef<Array<THREE.InstancedMesh | null>>([]);
+
+  useLayoutEffect(() => {
+    const dummy = new THREE.Object3D();
+    const color = new THREE.Color();
+    parts.forEach((part, pi) => {
+      const mesh = refs.current[pi];
+      if (!mesh) return;
+      slots.forEach((slot, i) => {
+        // Picked or hovered products are hidden here; hovered ones are drawn as a highlighted mesh.
+        const hidden = pickedSlotKeys[slot.slotKey] || hoveredSlotKey === slot.slotKey;
+        dummy.position.set(...slot.position);
+        dummy.scale.setScalar(hidden ? 0.0001 : 1);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(i, dummy.matrix);
+        if (part.matName === 'body') {
+          color.set(slot.product.boxColor);
+          mesh.setColorAt(i, color);
+        }
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      mesh.computeBoundingSphere();
+      mesh.userData.instanceSlots = slots;
+    });
+  }, [parts, slots, hoveredSlotKey, pickedSlotKeys]);
+
+  return (
+    <>
+      {parts.map((part, i) => (
+        <instancedMesh
+          key={`${part.key}-${slots.length}`}
+          ref={(el) => {
+            refs.current[i] = el;
+          }}
+          args={[part.geometry, part.material, slots.length]}
+          castShadow
+        />
+      ))}
+    </>
+  );
+}
+
+/** Shelf products grouped by packaging shape so each shape/material is a single draw call. */
+function InstancedProducts({
+  slots,
+  hoveredSlotKey,
+  pickedSlotKeys,
+}: {
+  slots: ProductSlotLike[];
+  hoveredSlotKey: string | null;
+  pickedSlotKeys: Record<string, boolean>;
+}) {
+  const groups = useMemo(() => {
+    const map = new Map<ProductShape, ProductSlotLike[]>();
+    for (const slot of slots) {
+      const shape = pickProductShape(slot.product.name, slot.product.zoneId);
+      const list = map.get(shape) ?? [];
+      list.push(slot);
+      map.set(shape, list);
+    }
+    return Array.from(map.entries());
+  }, [slots]);
+
+  return (
+    <>
+      {groups.map(([shape, list]) => (
+        <ProductShapeInstances
+          key={shape}
+          shape={shape}
+          slots={list}
+          hoveredSlotKey={hoveredSlotKey}
+          pickedSlotKeys={pickedSlotKeys}
+        />
+      ))}
+    </>
+  );
 }
 
 /**
@@ -35,7 +194,7 @@ export function ShelfUnit({ shelf }: ShelfUnitProps) {
   const sceneShelf = useShopStore((s) => s.shelvesById[shelf.id]);
   const zoneProducts = useShopStore((s) => s.productsByZone[shelf.zoneId]);
   const hoveredSlotKey = useShopStore((s) => s.hoveredProduct?.slotKey ?? null);
-  const pickedSlotKeys = useShopStore((s) => s.pickedSlotKeys);
+  const cart = useShopStore((s) => s.cart);
 
   // Resolve dynamic products for this shelf from MongoDB scene or zone catalog
   const dynamicProducts = useMemo<ProductDto[]>(() => {
@@ -80,6 +239,15 @@ export function ShelfUnit({ shelf }: ShelfUnitProps) {
     }
     return slots;
   }, [dynamicProducts, height, length, shelf.id, width]);
+
+  // Products stay on the shelf when added to the cart; only fully sold-out ones disappear.
+  const pickedSlotKeys = useMemo(() => {
+    const hidden: Record<string, boolean> = {};
+    for (const slot of interactiveSlots) {
+      if (getRemainingStock(cart, slot.product) <= 0) hidden[slot.slotKey] = true;
+    }
+    return hidden;
+  }, [interactiveSlots, cart]);
 
   // Decorative background instanced stock (skips tiers 1 & 2 if dynamic products are loaded)
   const fillerSlots = useMemo(() => {
@@ -152,12 +320,39 @@ export function ShelfUnit({ shelf }: ShelfUnitProps) {
     }
   }, [fillerSlots]);
 
+  const renderSlot = (slot: InteractiveSlot) => {
+    if (pickedSlotKeys[slot.slotKey]) return null;
+    const isHovered = hoveredSlotKey === slot.slotKey;
+    const userData = {
+      interactiveProduct: slot.product,
+      slotKey: slot.slotKey,
+    };
+    return (
+      <group
+        key={slot.slotKey}
+        position={slot.position}
+        scale={isHovered ? [1.13, 1.13, 1.13] : [1, 1, 1]}
+      >
+        <ProductPackageMesh
+          boxColor={slot.product.boxColor}
+          name={slot.product.name}
+          zoneId={slot.product.zoneId}
+          isHovered={isHovered}
+          userData={userData}
+        />
+      </group>
+    );
+  };
+
   return (
     <group position={shelf.position} rotation={[0, shelf.rotationY, 0]}>
       {/* Physics Collider for the entire gondola */}
       <RigidBody type="fixed" colliders={false}>
         <CuboidCollider args={[width / 2, height / 2, length / 2]} position={[0, height / 2, 0]} />
 
+        <AssetBoundary
+          fallback={
+            <>
         {/* Central Backboard */}
         <mesh position={[0, height / 2, 0]} castShadow receiveShadow>
           <boxGeometry args={[0.12, height, length - 0.1]} />
@@ -190,6 +385,12 @@ export function ShelfUnit({ shelf }: ShelfUnitProps) {
           ) : null,
         )}
 
+            </>
+          }
+        >
+          <ShelfBays length={length} width={width} accentColor={accentColor} />
+        </AssetBoundary>
+
         {/* Endcap Panels & Aisle Number Markers */}
         {[-length / 2, length / 2].map((endZ, idx) => (
           <group key={endZ} position={[0, height / 2, endZ]}>
@@ -216,30 +417,23 @@ export function ShelfUnit({ shelf }: ShelfUnitProps) {
         ))}
       </RigidBody>
 
-      {/* Dynamic Interactive MongoDB Products (unified ProductPackageMesh) */}
-      {interactiveSlots.map((slot) => {
-        if (pickedSlotKeys[slot.slotKey]) return null;
-        const isHovered = hoveredSlotKey === slot.slotKey;
-        const userData = {
-          interactiveProduct: slot.product,
-          slotKey: slot.slotKey,
-        };
-
-        return (
-          <group
-            key={slot.slotKey}
-            position={slot.position}
-            scale={isHovered ? [1.13, 1.13, 1.13] : [1, 1, 1]}
-          >
-            <ProductPackageMesh
-              boxColor={slot.product.boxColor}
-              zoneId={slot.product.zoneId}
-              isHovered={isHovered}
-              userData={userData}
-            />
-          </group>
-        );
-      })}
+      {/* Dynamic Interactive MongoDB Products */}
+      <AssetBoundary
+        fallback={
+          <>
+            {interactiveSlots.map((slot) => renderSlot(slot))}
+          </>
+        }
+      >
+        <InstancedProducts
+          slots={interactiveSlots}
+          hoveredSlotKey={hoveredSlotKey}
+          pickedSlotKeys={pickedSlotKeys}
+        />
+        {interactiveSlots
+          .filter((slot) => slot.slotKey === hoveredSlotKey)
+          .map((slot) => renderSlot(slot))}
+      </AssetBoundary>
 
       {/* Instanced Background Stock */}
       {fillerSlots.length > 0 ? (

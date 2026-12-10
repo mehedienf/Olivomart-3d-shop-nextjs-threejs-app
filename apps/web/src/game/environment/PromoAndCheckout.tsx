@@ -13,12 +13,15 @@ import { useGameStore } from '@/stores/useGameStore';
 import { ShoppingBasketMesh } from './ShoppingBasketMesh';
 import { ShoppingCartMesh } from './ShoppingCartMesh';
 import { getWoodTextures } from '../materials/pbrTextures';
+import { AssetBoundary, MODEL_URLS, StaticGltf } from '../assets/kit';
 
 const CART_BASKET_BAY_POS: [number, number, number] = [-7.2, 0, 22.0];
 const CART_LOCAL_X: readonly number[] = [-1.65, -0.55, 0.55];
 const BASKET_LOCAL_X = 1.75;
 const BAY_FRONT_Z = CART_BASKET_BAY_POS[2] - 1.6;
 const BAY_INTERACTION_RADIUS = 3.2;
+const CASHIER_LANE = CHECKOUT_LANES.find((lane) => lane.hasCashier) ?? CHECKOUT_LANES[0]!;
+const CASHIER_INTERACTION_RADIUS = 3.4;
 
 interface PromoAndCheckoutProps {
   playerPositionRef: React.MutableRefObject<THREE.Vector3>;
@@ -74,7 +77,19 @@ export function PromoAndCheckout({ playerPositionRef }: PromoAndCheckoutProps) {
     }
 
     const store = useGameStore.getState();
-    if (inBayRange) {
+    const distToCashier = Math.hypot(
+      playerPos.x - CASHIER_LANE.position[0],
+      playerPos.z - CASHIER_LANE.position[2],
+    );
+    const nearCashier = hasStarted && distToCashier <= CASHIER_INTERACTION_RADIUS;
+
+    if (nearCashier && !inBayRange) {
+      store.setActivePrompt({
+        id: 'checkout',
+        label: 'Pay at Cashier (Checkout)',
+        keyHint: 'E',
+      });
+    } else if (inBayRange) {
       if (store.carryMode !== 'none') {
         store.setActivePrompt({
           id: 'return_carrier',
@@ -101,7 +116,8 @@ export function PromoAndCheckout({ playerPositionRef }: PromoAndCheckoutProps) {
     } else if (
       store.activePrompt?.id === 'pick_cart' ||
       store.activePrompt?.id === 'pick_basket' ||
-      store.activePrompt?.id === 'return_carrier'
+      store.activePrompt?.id === 'return_carrier' ||
+      store.activePrompt?.id === 'checkout'
     ) {
       store.setActivePrompt(null);
     }
@@ -279,6 +295,9 @@ export function PromoAndCheckout({ playerPositionRef }: PromoAndCheckoutProps) {
         <group key={lane.id} position={lane.position}>
           <RigidBody type="fixed" colliders={false}>
             <CuboidCollider args={[0.75, 0.55, 2.2]} position={[0, 0.55, 0]} />
+            <AssetBoundary
+              fallback={
+                <>
             {/* Main Counter Body */}
             <mesh position={[0, 0.46, 0]} castShadow receiveShadow>
               <boxGeometry args={[1.34, 0.92, 4.25]} />
@@ -334,6 +353,11 @@ export function PromoAndCheckout({ playerPositionRef }: PromoAndCheckoutProps) {
               <planeGeometry args={[0.36, 0.24]} />
               <meshStandardMaterial color="#38bdf8" emissive="#38bdf8" emissiveIntensity={0.75} />
             </mesh>
+                </>
+              }
+            >
+              <StaticGltf url={MODEL_URLS.counter} />
+            </AssetBoundary>
             {/* Lane Number Pole & Light */}
             <mesh position={[-0.45, 1.75, -1.8]}>
               <cylinderGeometry args={[0.04, 0.04, 1.7, 8]} />

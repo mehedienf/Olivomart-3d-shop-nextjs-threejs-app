@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { detectSupermarketZone } from '@3dshop/shared';
 import { STORE_DIMENSIONS } from '../config/supermarketLayout';
 import { useGameStore } from '@/stores/useGameStore';
-import { useShopStore } from '@/stores/useShopStore';
+import { isShopOverlayOpen, useShopStore } from '@/stores/useShopStore';
 import { CharacterAvatar } from './CharacterAvatar';
 import {
   PLAYER_CONSTANTS,
@@ -97,7 +97,7 @@ export function PlayerController({ playerPositionRef }: PlayerControllerProps) {
           if (!event.repeat) {
             const store = useGameStore.getState();
             const shop = useShopStore.getState();
-            if (!store.hasStarted || shop.inspectedProduct || shop.isCartOpen) break;
+            if (!store.hasStarted || isShopOverlayOpen(shop)) break;
 
             if (store.activePrompt?.id === 'pick_cart') {
               store.setCarryMode('cart', store.activePrompt.cartIndex);
@@ -105,6 +105,8 @@ export function PlayerController({ playerPositionRef }: PlayerControllerProps) {
               store.setCarryMode('basket');
             } else if (store.activePrompt?.id === 'return_carrier') {
               store.setCarryMode('none');
+            } else if (store.activePrompt?.id === 'checkout') {
+              shop.openCheckout();
             } else if (shop.hoveredProduct) {
               shop.openProductModal(
                 shop.hoveredProduct.product,
@@ -117,7 +119,7 @@ export function PlayerController({ playerPositionRef }: PlayerControllerProps) {
           if (!event.repeat) {
             const store = useGameStore.getState();
             const shop = useShopStore.getState();
-            if (!store.hasStarted || shop.inspectedProduct || shop.isCartOpen) break;
+            if (!store.hasStarted || isShopOverlayOpen(shop)) break;
 
             if (shop.heldProduct) {
               // Step 2: Put held product from hand into Cart / Basket
@@ -187,7 +189,7 @@ export function PlayerController({ playerPositionRef }: PlayerControllerProps) {
     const handleMouseDown = (event: MouseEvent) => {
       const game = useGameStore.getState();
       const shop = useShopStore.getState();
-      if (!game.hasStarted || shop.inspectedProduct || shop.isCartOpen) return;
+      if (!game.hasStarted || isShopOverlayOpen(shop)) return;
       if (event.button === 0) {
         isDraggingLookRef.current = true;
         if (document.pointerLockElement !== domElement && typeof domElement.requestPointerLock === 'function') {

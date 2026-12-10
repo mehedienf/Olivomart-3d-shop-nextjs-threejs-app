@@ -1,0 +1,126 @@
+{
+  "assets": {
+    "product_box.glb": {
+      "bytes": 15864,
+      "tris": 288,
+      "materials": [
+        "body.001",
+        "label.001",
+        "trim.001"
+      ]
+    },
+    "product_bottle.glb": {
+      "bytes": 20928,
+      "tris": 632,
+      "materials": [
+        "body.001",
+        "label.001",
+        "trim.001",
+        "cap.001"
+      ]
+    },
+    "product_jar.glb": {
+      "bytes": 14448,
+      "tris": 420,
+      "materials": [
+        "body.001",
+        "cap_metal.001",
+        "label.001"
+      ]
+    },
+    "product_bag.glb": {
+      "bytes": 20312,
+      "tris": 352,
+      "materials": [
+        "body.001",
+        "label.001",
+        "trim.001"
+      ]
+    },
+    "shelf_bay.glb": {
+      "bytes": 38480,
+      "tris": 708,
+      "materials": [
+        "base.001",
+        "accent.001",
+        "plinth.001",
+        "back.001",
+        "steel.001",
+        "shelf.001",
+        "label.001"
+      ]
+    },
+    "shopping_cart.glb": {
+      "bytes": 82708,
+      "tris": 1632,
+      "materials": [
+        "chrome.001",
+        "handle.001",
+        "steel.001",
+        "wheel.001"
+      ]
+    },
+    "checkout_counter.glb": {
+      "bytes": 47092,
+      "tris": 880,
+      "materials": [
+        "counter.001",
+        "plinth.001",
+        "steel.001",
+        "belt.020",
+        "trim.001",
+        "glass.001",
+        "laser.001",
+        "cap.001",
+        "screen_pay.001",
+        "trim_teal.001",
+        "screen_pos.001",
+        "paper.001"
+      ]
+    },
+    "ceiling_light.glb": {
+      "bytes": 6084,
+      "tris": 80,
+      "materials": [
+        "steel.001",
+        "diffuser.001"
+      ]
+    },
+    "chiller_unit.glb": {
+      "bytes": 276036,
+      "tris": 6696,
+      "materials": [
+        "plinth.001",
+        "counter.001",
+        "chill_back.001",
+        "steel.001",
+        "header_blue.001",
+        "led.001",
+        "shelf.001",
+        "label.001",
+        "can_silver.001",
+        "can_red.001",
+        "can_blue.001",
+        "carton_white.001",
+        "carton_blue.001",
+        "carton_green.001",
+        "cup_pink.001",
+        "cup_white.001",
+        "carton_red.001"
+      ]
+    },
+    "potted_plant.glb": {
+      "bytes": 85436,
+      "tris": 2060,
+      "materials": [
+        "pot.001",
+        "soil.001",
+        "trunk.001",
+        "leaf_a.001",
+        "leaf_b.001",
+        "leaf_c.001"
+      ]
+    }
+  },
+  "errors": []
+}

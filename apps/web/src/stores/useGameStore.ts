@@ -9,7 +9,7 @@ import type {
 export type CarryMode = 'none' | 'basket' | 'cart';
 
 export interface InteractionPrompt {
-  id: 'pick_cart' | 'pick_basket' | 'return_carrier';
+  id: 'pick_cart' | 'pick_basket' | 'return_carrier' | 'checkout';
   label: string;
   keyHint: string;
   cartIndex?: number;

@@ -129,6 +129,7 @@ export function ShoppingBasketMesh({
                   <ProductPackageMesh
                     boxColor={item.boxColor}
                     zoneId={item.zoneId}
+              name={item.name}
                     scale={0.46}
                   />
                 </group>

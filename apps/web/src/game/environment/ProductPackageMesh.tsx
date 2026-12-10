@@ -1,9 +1,18 @@
 'use client';
 
 import type { ZoneId } from '@3dshop/shared';
+import {
+  AssetBoundary,
+  MODEL_URLS,
+  getTintedMaterial,
+  pickProductShape,
+  useKitParts,
+} from '../assets/kit';
 
 interface ProductPackageMeshProps {
   boxColor: string;
+  /** Product name, used to pick the packaging shape (box, bottle, jar, bag). */
+  name?: string;
   zoneId?: ZoneId;
   isHovered?: boolean;
   scale?: number;
@@ -18,7 +27,7 @@ interface ProductPackageMeshProps {
  *
  * Ensures a product never changes shape or packaging style when picked up or added to cart.
  */
-export function ProductPackageMesh({
+function PrimitiveProductMesh({
   boxColor,
   zoneId,
   isHovered = false,
@@ -82,5 +91,41 @@ export function ProductPackageMesh({
         </>
       )}
     </group>
+  );
+}
+
+function GltfProductMesh({
+  boxColor,
+  name,
+  zoneId,
+  isHovered = false,
+  scale = 1,
+  userData,
+}: ProductPackageMeshProps) {
+  const parts = useKitParts(MODEL_URLS[pickProductShape(name, zoneId)]);
+  return (
+    <group scale={[scale, scale, scale]}>
+      {parts.map((part) => (
+        <mesh
+          key={part.key}
+          geometry={part.geometry}
+          material={
+            part.matName === 'body'
+              ? getTintedMaterial(part.material, boxColor, isHovered)
+              : part.material
+          }
+          castShadow
+          userData={userData}
+        />
+      ))}
+    </group>
+  );
+}
+
+export function ProductPackageMesh(props: ProductPackageMeshProps) {
+  return (
+    <AssetBoundary fallback={<PrimitiveProductMesh {...props} />}>
+      <GltfProductMesh {...props} />
+    </AssetBoundary>
   );
 }

@@ -6,6 +6,8 @@ import { GameHud } from './GameHud';
 import { LandingOverlay } from './LandingOverlay';
 import { ProductInspectModal } from './ProductInspectModal';
 import { CartDrawer } from './CartDrawer';
+import { CheckoutModal } from './CheckoutModal';
+import { ShopView } from './ShopView';
 import { useShopStore } from '@/stores/useShopStore';
 
 const SupermarketCanvas = dynamic(
@@ -37,6 +39,8 @@ export function SupermarketExperience() {
       <GameHud />
       <ProductInspectModal />
       <CartDrawer />
+      <ShopView />
+      <CheckoutModal />
     </main>
   );
 }
